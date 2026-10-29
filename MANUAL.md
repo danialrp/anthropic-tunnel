@@ -368,6 +368,7 @@ container. No firewall, sshd, password, package or other-service changes.
 | Log in | `srv` |
 | Container and ports | `srv 'cd /opt/anthropic-tunnel && docker compose ps && ss -lunp \| grep 51820 && ss -ltnp \| grep 8444'` |
 | Log | `srv 'cd /opt/anthropic-tunnel && docker compose logs --tail 50'` |
+| Log of one person (VLESS user name, or WireGuard address: you are `mac` / 10.66.66.2, the second person `user2` / 10.66.66.4) | `srv 'cd /opt/anthropic-tunnel && docker compose logs --tail 500' \| grep -E '\[mac\]\|10\.66\.66\.2[^0-9]'` |
 | Restart | `srv 'cd /opt/anthropic-tunnel && docker compose restart'` |
 | Check the public IP's country | `curl -s https://ipinfo.io/$SERVER_IP/json \| grep -E '"country"\|"city"'` |
 | Remove the stack completely | `srv 'cd /opt/anthropic-tunnel && docker compose down -v && cd / && rm -rf /opt/anthropic-tunnel'` |
@@ -393,6 +394,12 @@ Worth knowing about the stack (reasons in [`spec/03-server.md`](spec/03-server.m
   measured 1420.
 - Reality uses `www.apple.com` as its handshake target.
 - The stack adds no firewall rules and never enables one.
+- Server users: you (`mac`, WireGuard 10.66.66.2), your Linux machine
+  (10.66.66.3, same VLESS user as you) and a second person `user2`
+  (WireGuard 10.66.66.4, VLESS user `user2`) with their own keys and the
+  same access as you. Their connection sheet: see `private/notes.md`.
+  To cut them off, remove their peer and user from
+  `server/sing-box/config.template.json`, then render and deploy.
 
 ## 7. Secrets and other operator data
 

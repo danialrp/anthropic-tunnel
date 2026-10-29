@@ -190,7 +190,7 @@ machine. Keys go in `private/secrets/`. Generate everything once:
 ```bash
 mkdir -p private/secrets && chmod 700 private private/secrets && cd private/secrets
 umask 077
-for n in wg-server wg-client wg-linux; do
+for n in wg-server wg-client wg-linux wg-user2; do
   k=$(sing-box generate wg-keypair)
   echo "$k" | awk '/PrivateKey/{print $2}' > "$n.key"
   echo "$k" | awk '/PublicKey/{print $2}'  > "$n.pub"
@@ -202,6 +202,9 @@ sing-box generate rand --base64 32 > wg-psk.key
 sing-box generate uuid             > vless-uuid
 sing-box generate rand --hex 4     > reality-shortid
 sing-box generate rand --hex 16    > clash-api.secret
+sing-box generate rand --base64 32 > wg-user2-psk.key
+sing-box generate uuid             > vless-user2-uuid
+sing-box generate rand --hex 4     > reality-user2-shortid
 cp ../../server/.env.example server.env
 cd ../..
 ```
@@ -211,7 +214,9 @@ Then edit `private/secrets/server.env` and fill in `SERVER_IP`, `SSH_USER`,
 
 Each client gets its own WireGuard key pair (`wg-client` for the Mac,
 `wg-linux` for Linux); a WireGuard peer is a single session, so two machines
-must never share one. VLESS uses one UUID for all clients. The table of all
+must never share one. Your own clients share one VLESS UUID. A second person
+(`user2`) gets a full set of their own: WireGuard key pair and pre-shared key,
+VLESS UUID and Reality short id, so the server log keeps them apart from you. The table of all
 files and what each one is for: [`spec/06-operations.md`](spec/06-operations.md#secrets).
 
 Keep your own notes (server provider, IP, which machine is which) in

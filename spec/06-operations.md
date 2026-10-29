@@ -11,10 +11,14 @@ CLAUDE.md rule 4). Create it before anything else.
 | `wg-server.key` / `wg-server.pub` | server WireGuard key pair | `sing-box generate wg-keypair` |
 | `wg-client.key` / `wg-client.pub` | macOS client WireGuard key pair | `sing-box generate wg-keypair` |
 | `wg-linux.key` / `wg-linux.pub` | Linux client WireGuard key pair | `sing-box generate wg-keypair` |
+| `wg-user2.key` / `wg-user2.pub` | second person's WireGuard key pair (peer 10.66.66.4) | `sing-box generate wg-keypair` |
+| `wg-user2-psk.key` | second person's own WireGuard pre-shared key | `sing-box generate rand --base64 32` |
 | `wg-psk.key` | WireGuard pre-shared key (32 random bytes, base64) | `sing-box generate rand --base64 32` |
 | `vless-uuid` | VLESS user id | `sing-box generate uuid` |
 | `reality.key` / `reality.pub` | Reality key pair | `sing-box generate reality-keypair` |
 | `reality-shortid` | 8 hex digits | `sing-box generate rand --hex 4` |
+| `vless-user2-uuid` | second person's VLESS user id (user `user2`) | `sing-box generate uuid` |
+| `reality-user2-shortid` | second person's Reality short id, 8 hex digits | `sing-box generate rand --hex 4` |
 | `clash-api.secret` | local Clash API password (indicator reads it from the installed copy) | `sing-box generate rand --hex 16` |
 
 One value per file, no trailing newline needed (render scripts strip it),

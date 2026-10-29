@@ -422,7 +422,7 @@ Results 2026-10-29 (arm64 image, Docker Desktop):
 | DNS unit stopped by hand, then `systemctl start anthropic-tunnel`: Requires= brings the DNS layer back first | PASS |
 | uninstall.sh: no units, link, rules, sudoers, files left; DNS normal | PASS |
 | Indicator plugin (Linux branch) output and actions | PASS |
-| WireGuard transport | not testable until the Linux peer is deployed on the server |
+| WireGuard transport | Linux peer deployed 2026-10-29; not yet run in the container or on the real host (todo 6) |
 
 ### What the container test cannot show
 

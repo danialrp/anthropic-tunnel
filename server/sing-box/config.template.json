@@ -8,7 +8,10 @@
     {
       "type": "vless", "tag": "vless-in",
       "listen": "::", "listen_port": 8444,
-      "users": [ { "name": "mac", "uuid": "__VLESS_UUID__", "flow": "xtls-rprx-vision" } ],
+      "users": [
+        { "name": "mac",   "uuid": "__VLESS_UUID__",       "flow": "xtls-rprx-vision" },
+        { "name": "user2", "uuid": "__VLESS_USER2_UUID__", "flow": "xtls-rprx-vision" }
+      ],
       "tls": {
         "enabled": true,
         "server_name": "www.apple.com",
@@ -16,7 +19,7 @@
           "enabled": true,
           "handshake": { "server": "www.apple.com", "server_port": 443 },
           "private_key": "__REALITY_KEY__",
-          "short_id": ["__REALITY_SHORTID__"],
+          "short_id": ["__REALITY_SHORTID__", "__REALITY_USER2_SHORTID__"],
           "max_time_difference": "1m"
         }
       }
@@ -41,6 +44,11 @@
           "public_key": "__WG_LINUX_PUB__",
           "pre_shared_key": "__WG_PSK__",
           "allowed_ips": ["10.66.66.3/32"]
+        },
+        {
+          "public_key": "__WG_USER2_PUB__",
+          "pre_shared_key": "__WG_USER2_PSK__",
+          "allowed_ips": ["10.66.66.4/32"]
         }
       ]
     }

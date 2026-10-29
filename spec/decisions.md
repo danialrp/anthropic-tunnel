@@ -218,3 +218,13 @@ address 172.19.0.1 (an app can bind it while the route points elsewhere);
 blocking whole CDN ranges (breaks other sites); a NetworkExtension filter
 (signed app, out of scope). Proxies above the IP layer cannot be filtered;
 the indicator detects and reports them instead.
+
+## 2026-10-29 · A second person gets their own full set of credentials
+Why: a WireGuard peer is one session, so sharing the operator's key would
+make the two devices knock each other off, and the operator's own Claude
+session rides on that peer. Separate VLESS UUID and short_id let the server
+log tell the two people apart (`[mac]` versus `[user2]`, 10.66.66.2 versus
+10.66.66.4). `user2` has the same access as the operator: no limits, same
+route. The server's own public keys (WireGuard, Reality) are shared by
+design; they identify the server and are not secrets. Rejected: reusing the
+operator's keys; a personal name in the public template (rule 4).

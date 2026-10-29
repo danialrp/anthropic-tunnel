@@ -49,10 +49,11 @@ is seen, and recorded in `decisions.md`.
 (POSIX sh, `sed` placeholder substitution from `private/secrets/`) into
 `config.json` (git-ignored). Validated locally with `sing-box check`.
 - one `wireguard` endpoint `wg-in`: address 10.66.66.1/24, listen 51820,
-  MTU 1280, one peer (the Mac) allowed_ips 10.66.66.2/32, pre-shared key set.
-  Since 2026-10-29 the template carries a second peer for the Linux client
-  (`private/secrets/wg-linux.pub`, 10.66.66.3/32, same PSK); **not deployed yet**
-  (todo 5), the running server still has the Mac peer only.
+  MTU 1280, three peers (all deployed 2026-10-29):
+  - the Mac, 10.66.66.2/32, PSK `wg-psk.key`;
+  - the Linux client, 10.66.66.3/32 (`wg-linux.pub`), same PSK;
+  - `user2`, a second person with full access, 10.66.66.4/32
+    (`wg-user2.pub`), own PSK `wg-user2-psk.key`.
 - outbounds `direct` and `block`; `route.final = direct`
 - The server does no DNS and no domain logic: it forwards whatever the Mac
   sends, and the Mac only sends Anthropic traffic.
@@ -109,7 +110,8 @@ server IP is treated differently from the Mac's is checked in the same step
 
 Phase 1: WireGuard inbound → direct outbound.
 Phase 2 (deployed 2026-10-28): VLESS inbound `vless-in` on TCP 8444, user
-`mac` with flow `xtls-rprx-vision`, TLS Reality with handshake target
+`mac` with flow `xtls-rprx-vision` (since 2026-10-29 also user `user2` with
+its own UUID and its own second entry in the short_id list), TLS Reality with handshake target
 www.apple.com:443 (checked reachable from the server, TLS 1.3), private key
 and 8-hex-digit short_id from `private/secrets/`, `max_time_difference 1m`. Because
 VLESS carries domain names, the server now has a `dns.servers: local` entry

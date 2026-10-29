@@ -32,10 +32,10 @@ test matrix: `spec/06-operations.md`.
   setup, imported-profile probes and native Wayland tray checks. Real-host
   crash/reboot, NetworkManager persistence and login autostart remain open;
   see `spec/08-client-linux.md` for the recorded results.
-- The server has the Mac's WireGuard peer only. The Linux peer
-  (`10.66.66.3/32`, key `private/secrets/wg-linux.key` on the operator's main machine) is in the server
-  template but **not deployed** unless `spec/history.md` says it was. Until
-  then only the VLESS transport works from here (step 5).
+- The Linux WireGuard peer (`10.66.66.3/32`, key
+  `private/secrets/wg-linux.key` on the operator's main machine) has been
+  deployed on the server since 2026-10-29, so both transports can be used
+  from here; WireGuard from a real Linux host is still untested (todo 6).
 - Render where the operator keeps the necessary client credentials under
   `private/secrets/` (git-ignored). Alternatively transfer only the rendered
   config to Linux over a private channel. Keep machine notes in
