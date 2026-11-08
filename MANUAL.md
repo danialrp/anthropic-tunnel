@@ -50,7 +50,11 @@ tunnel, so green means "Anthropic answers through the tunnel", not only
 - **Connect** (enabled only when off), **Disconnect** and **Restart tunnel**
   (enabled only when on).
 - **Transport**: the configured profiles, with the active one marked. The
-  choice survives restarts. Linux imports appear here after applying them.
+  choice survives restarts. On macOS a switch is checked: the new transport
+  is tested first, Anthropic traffic is blocked while the selector moves
+  (red `⇄`), and it opens again only after a test through the new one. If
+  that fails it goes back to the previous transport, or stays blocked (red
+  `HOLD`) when the previous one fails too; pick a transport to leave `HOLD`. Linux imports appear here after applying them.
 - **Stats**: session upload and download, current rate, the Anthropic hosts
   with open connections and their volume.
 - **Anthropic via tunnel: yes/no**, and in the red state **Server reachable
@@ -103,8 +107,14 @@ Check that a request really goes through the tunnel (expect `401` and a
 curl -s --max-time 15 -o /dev/null -w "HTTP %{http_code} remote_ip=%{remote_ip}\n" https://api.anthropic.com/v1/models
 ```
 
-Switch transport from a terminal instead of the menu (write `wg-out` to go
-back):
+Switch transport from a terminal with the same checks as the menu (run from
+the repo; write `wg-out` to go back):
+
+```bash
+python3 menubar/anthropic-tunnel.5s.py --action transport vless-out
+```
+
+Raw switch through the API, without the checks:
 
 ```bash
 curl -s -X PUT -H "Authorization: Bearer $(cat /usr/local/anthropic-tunnel/etc/clash-api.secret)" -d '{"name":"vless-out"}' http://127.0.0.1:9090/proxies/anthropic
@@ -274,6 +284,7 @@ Installed paths:
 | `/usr/local/anthropic-tunnel/etc/guard-status` | leak guard state for the indicator |
 | `<SwiftBar plugin folder>/anthropic-tunnel.5s.py` | indicator |
 | `~/Library/Application Support/anthropic-tunnel-menubar/state.json` | indicator state between refreshes |
+| `~/Library/Application Support/anthropic-tunnel-menubar/settings.json` | optional indicator settings (`refresh_s`; transport switch: `switch_on_failure`, `switch_probe_timeout_ms`, `switch_stale_s`) |
 
 ### Linux
 

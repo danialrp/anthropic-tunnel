@@ -5,15 +5,24 @@
 # <swiftbar.desc>Status and control of the fail-closed Anthropic tunnel</swiftbar.desc>
 # <swiftbar.hideAbout>true</swiftbar.hideAbout>
 # <swiftbar.hideRunInTerminal>true</swiftbar.hideRunInTerminal>
-# <swiftbar.hideLastUpdated>false</swiftbar.hideLastUpdated>
+# <swiftbar.hideLastUpdated>true</swiftbar.hideLastUpdated>
 # <swiftbar.hideDisablePlugin>true</swiftbar.hideDisablePlugin>
 # <swiftbar.hideSwiftBar>true</swiftbar.hideSwiftBar>
-# <swiftbar.refreshOnOpen>true</swiftbar.refreshOnOpen>
+# <swiftbar.refreshOnOpen>false</swiftbar.refreshOnOpen>
+# <swiftbar.type>streamable</swiftbar.type>
 """Menu bar plugin for anthropic-tunnel: SwiftBar on macOS, Argos (GNOME) on
 Linux; same file, same states, BitBar-compatible output. States:
   GREEN  connected, idle          YELLOW active (Anthropic bytes in last 10 s)
   RED    tunnel down, blocked     GREY   disabled by user / unknown
 Run with --action <name> to perform menu actions.
+macOS: streamable plugin, one long-lived process that writes a new frame every
+refresh_s seconds; SwiftBar swaps the frame in place, so the menu opens at once
+(a new process per tick made SwiftBar rebuild the menu and opening it lagged).
+An action touches WAKE_FILE so the stream redraws at once instead of restarting.
+Transport switch (--action transport <name>), fail-closed at every step:
+  probe the new transport; hold (selector member that rejects everything,
+  all Anthropic connections cut); select it; verify through the selector.
+  On failure: back to the previous transport, or stay on hold (setting).
 """
 import calendar, json, os, subprocess, sys, time, urllib.request, urllib.error, urllib.parse, socket, shutil
 
@@ -37,6 +46,16 @@ ACTIVE_MIN_BYTES = 4096     # bytes per tick below this are keepalives/pings, no
 RED_AFTER_FAILURES = 2      # consecutive failed probes before RED (avoids flapping on a flaky link)
 DELAY_URL = "https://api.anthropic.com/v1/models"
 SELF = os.path.abspath(__file__)
+HOLD = "hold"                               # selector member of type block: the closed state of a switch
+SETTINGS_FILE = os.path.join(STATE_DIR, "settings.json")
+SWITCH_FILE = os.path.join(STATE_DIR, "switching.json")
+DEFAULT_SETTINGS = {
+    "switch_on_failure": "previous",        # "previous": return to the transport before; "hold": stay blocked
+    "switch_probe_timeout_ms": 5000,        # one probe of a transport during a switch
+    "switch_stale_s": 60,                   # a switch marker older than this is ignored
+    "refresh_s": 5,                         # seconds between frames of the macOS stream
+}
+WAKE_FILE = os.path.join(STATE_DIR, "wake")   # touched by an action: the stream redraws at once
 
 # light_appearance,dark_appearance pairs (SwiftBar picks by menu bar theme).
 # Light bar needs darker tones; plain yellow is invisible on it.
@@ -161,6 +180,67 @@ def save_state(st):
     os.makedirs(STATE_DIR, exist_ok=True)
     with open(STATE_FILE, "w") as f: json.dump(st, f)
 
+def settings():
+    cfg = dict(DEFAULT_SETTINGS)
+    try:
+        with open(SETTINGS_FILE) as f: cfg.update(json.load(f))
+    except Exception: pass
+    return cfg
+
+def switching():
+    """The transport a switch is moving to, while one is running."""
+    try:
+        with open(SWITCH_FILE) as f: sw = json.load(f)
+        if time.time() - sw.get("t", 0) < settings()["switch_stale_s"]: return sw.get("to")
+    except Exception: pass
+    return None
+
+def probe(outbound, timeout_ms):
+    """Delay of a request to Anthropic through one outbound (a transport or the selector), None on failure."""
+    try:
+        d = api(f"/proxies/{outbound}/delay?url={urllib.parse.quote(DELAY_URL, safe='')}&timeout={timeout_ms}",
+                timeout=timeout_ms / 1000 + 2)
+        return d.get("delay")
+    except Exception:
+        return None
+
+def select(outbound):
+    api("/proxies/anthropic", "PUT", {"name": outbound})
+    if api("/proxies/anthropic").get("now") != outbound:
+        raise RuntimeError(f"selector did not take {outbound}")
+
+def switch_transport(target):
+    """Move the selector to another transport without a moment in which Anthropic traffic is unprotected.
+    The selector only holds tunnel transports and hold, never direct, and the leak guard blocks Anthropic
+    outside the tunnel throughout; this adds the probe before, the closed hold in between and the check after."""
+    cfg = settings(); ms = int(cfg["switch_probe_timeout_ms"])
+    sel = api("/proxies/anthropic"); cur, members = sel.get("now"), sel.get("all", [])
+    if target == cur or target == HOLD or target not in members: return
+    os.makedirs(STATE_DIR, exist_ok=True)
+    with open(SWITCH_FILE, "w") as f: json.dump({"to": target, "from": cur, "t": time.time()}, f)
+    has_hold = HOLD in members
+    try:
+        if probe(target, ms) is None:
+            notify("Anthropic tunnel", f"{target} does not reach Anthropic: stayed on {cur}"); return
+        if has_hold: select(HOLD)            # closed: every Anthropic connection is cut, nothing new passes
+        select(target)
+        delay = probe("anthropic", ms)
+        if delay is not None:
+            notify("Anthropic tunnel", f"Switched to {target} ({delay} ms)"); return
+        if cfg["switch_on_failure"] == "previous" and cur and cur != HOLD and probe(cur, ms) is not None:
+            select(cur); notify("Anthropic tunnel", f"{target} failed after the switch: back on {cur}")
+        else:
+            if has_hold: select(HOLD)
+            notify("Anthropic tunnel", f"{target} failed after the switch: Anthropic traffic held (blocked)")
+    except Exception as e:
+        if has_hold:
+            try: select(HOLD)
+            except Exception: pass
+        notify("Anthropic tunnel", f"Switch to {target} stopped ({e}): Anthropic traffic held (blocked)")
+    finally:
+        try: os.remove(SWITCH_FILE)
+        except OSError: pass
+
 def human(n):
     for unit in ("B", "KB", "MB", "GB"):
         if n < 1024: return f"{n:.0f} {unit}"
@@ -196,8 +276,8 @@ def do_action(name, arg=None):
     elif name == "disconnect": sh(["sudo", "-n", BIN + "/tunnel-down.sh"], 30)
     elif name == "restart": sh(["sudo", "-n", BIN + "/tunnel-restart.sh"], 30)
     elif name == "transport" and arg:
-        try: api("/proxies/anthropic", "PUT", {"name": arg})
-        except Exception: pass
+        try: switch_transport(arg)
+        except Exception as e: notify("Anthropic tunnel", f"Switch to {arg} not started: {e}")
     elif name == "log":
         if LINUX:
             term = shutil.which("gnome-terminal") or shutil.which("x-terminal-emulator")
@@ -222,7 +302,8 @@ def do_action(name, arg=None):
     elif name == "flushdns":
         sh(["resolvectl", "flush-caches"] if LINUX else ["dscacheutil", "-flushcache"])
     if not LINUX:
-        subprocess.run(["open", "-g", "swiftbar://refreshplugin?name=anthropic-tunnel"], capture_output=True)
+        os.makedirs(STATE_DIR, exist_ok=True)
+        with open(WAKE_FILE, "a"): os.utime(WAKE_FILE, None)
 
 def diagnostics():
     out = [f"anthropic-tunnel diagnostics {time.strftime('%Y-%m-%d %H:%M:%S')}"]
@@ -252,7 +333,8 @@ def gather():
             info["selector"] = sel.get("now"); info["all"] = sel.get("all", [])
         except Exception:
             info["api"] = False
-    if info["api"]:
+    info["switching"] = switching() if info["api"] else None
+    if info["api"] and info["selector"] != HOLD and not info["switching"]:
         try:
             d = api(f"/proxies/{info['selector']}/delay?url={urllib.parse.quote(DELAY_URL, safe='')}&timeout=4000", timeout=6)
             info["delay"] = d.get("delay")
@@ -299,6 +381,10 @@ def gather():
         state = "grey"; label = "OFF"
     elif not info["running"] or not info["api"]:
         state = "grey"; label = "?"
+    elif info["switching"]:
+        state = "red"; label = "⇄"
+    elif info["selector"] == HOLD:
+        state = "red"; label = "HOLD"
     elif info["delay"] is None and st.get("fail_count", 0) + 1 < RED_AFTER_FAILURES:
         # one failed probe: keep the last good state, mark it, try again next tick
         st["fail_count"] = st.get("fail_count", 0) + 1
@@ -341,7 +427,8 @@ def gather():
     if state in ("grey",) and info["loaded"] is False: st["sess_up"] = st["sess_down"] = 0
     prev_state = st.get("state")
     if prev_state and prev_state != state:
-        if state == "red": notify("Anthropic tunnel DOWN", "Anthropic traffic is blocked (kill switch)")
+        if state == "red" and (info["switching"] or info["selector"] == HOLD): pass   # the switch reports itself
+        elif state == "red": notify("Anthropic tunnel DOWN", "Anthropic traffic is blocked (kill switch)")
         elif prev_state == "red": notify("Anthropic tunnel UP", "Traffic flows through the tunnel again")
         elif state == "grey" and not info["loaded"]: notify("Anthropic tunnel OFF", "Disabled by user. Anthropic traffic goes direct")
         elif prev_state == "grey" and state in ("green", "yellow"): notify("Anthropic tunnel ON", "Connected via " + str(info["selector"]))
@@ -360,7 +447,8 @@ def item(text, **kw):
     return f"{text} | {params}" if params else text
 
 def action_item(text, action, arg=None, enabled=True, prefix=""):
-    kw = {"bash": SELF, "param1": "--action", "param2": action, "terminal": "false", "refresh": "true"}
+    kw = {"bash": SELF, "param1": "--action", "param2": action, "terminal": "false",
+          "refresh": "true" if LINUX else "false"}   # macOS: the stream redraws itself (WAKE_FILE)
     if arg: kw["param3"] = arg
     if not enabled: kw = {"disabled": "true"}
     return prefix + item(text, **kw)
@@ -377,6 +465,10 @@ def render():
         status = "Daemon starting or API unreachable"
     elif info.get("warning"):
         status = info["warning"]
+    elif info["switching"]:
+        status = f"Switching to {info['switching']}: Anthropic traffic blocked until it is verified"
+    elif info["selector"] == HOLD:
+        status = "Held: Anthropic traffic blocked. Choose a transport below"
     elif state == "red":
         status = f"Tunnel DOWN via {info['selector']}: Anthropic traffic BLOCKED ({info['delay_err'] or 'no reply'})"
     else:
@@ -394,13 +486,15 @@ def render():
     print(action_item("Restart tunnel", "restart", enabled=loaded))
     print("---")
     # transport submenu
-    print(item("Transport", disabled="true") if not info["all"] else "Transport")
-    for t in info["all"]:
+    transports = [t for t in info["all"] if t != HOLD]
+    print(item("Transport", disabled="true") if not transports else "Transport")
+    for t in transports:
         selected = t == info["selector"]
+        free = not info["switching"]
         if LINUX:   # Argos has no checked=; mark the active transport in the label
-            print(action_item(("\u2713 " if selected else "\u2003 ") + t, "transport", arg=t, prefix="--"))
+            print(action_item(("\u2713 " if selected else "\u2003 ") + t, "transport", arg=t, prefix="--", enabled=free))
         else:
-            print(action_item(t, "transport", arg=t, prefix="--") + f" checked={'true' if selected else 'false'}")
+            print(action_item(t, "transport", arg=t, prefix="--", enabled=free) + f" checked={'true' if selected else 'false'}")
     # stats submenu
     print("Stats")
     print(item(f"--Session upload: {human(info.get('sess_up', 0))}", disabled="true"))
@@ -424,12 +518,48 @@ def render():
     print(action_item("Copy diagnostics", "diag"))
     print(action_item("Flush DNS cache", "flushdns"))
 
-if __name__ == "__main__":
-    if len(sys.argv) >= 3 and sys.argv[1] == "--action":
-        do_action(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
-    else:
+def frame():
+    import io, contextlib
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
         try:
             render()
         except Exception as e:
             print(item("ERR", image=ICONS["grey"], color=COLORS["grey"]))
             print("---"); print(f"plugin error: {e}")
+    return buf.getvalue()
+
+def wake_mtime():
+    try: return os.stat(WAKE_FILE).st_mtime
+    except OSError: return 0
+
+_LOCK = None
+def stream_lock():
+    """Only one stream at a time: if SwiftBar still runs this file on a schedule (not yet
+    reloaded as streamable), later runs print one frame and exit instead of piling up."""
+    global _LOCK
+    import fcntl
+    os.makedirs(STATE_DIR, exist_ok=True)
+    _LOCK = open(os.path.join(STATE_DIR, "stream.lock"), "w")
+    try:
+        fcntl.flock(_LOCK, fcntl.LOCK_EX | fcntl.LOCK_NB); return True
+    except OSError:
+        return False
+
+def stream():
+    """SwiftBar streamable mode: one frame per tick, each preceded by ~~~."""
+    while True:
+        tick = time.time(); seen = wake_mtime()
+        out = frame()
+        sys.stdout.write("~~~\n" + out); sys.stdout.flush()
+        while time.time() - tick < float(settings()["refresh_s"]):
+            time.sleep(0.25)
+            if wake_mtime() != seen: break   # an action ran: redraw now
+
+if __name__ == "__main__":
+    if len(sys.argv) >= 3 and sys.argv[1] == "--action":
+        do_action(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
+    elif not LINUX and os.environ.get("SWIFTBAR") and stream_lock():
+        stream()
+    else:
+        sys.stdout.write(frame())

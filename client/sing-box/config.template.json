@@ -59,7 +59,7 @@
   ],
 
   "outbounds": [
-    { "type": "selector", "tag": "anthropic", "outbounds": ["wg-out", "vless-out"], "default": "wg-out", "interrupt_exist_connections": true },
+    { "type": "selector", "tag": "anthropic", "outbounds": ["wg-out", "vless-out", "hold"], "default": "wg-out", "interrupt_exist_connections": true },
     {
       "type": "vless", "tag": "vless-out",
       "server": "__SERVER_IP__", "server_port": 8444,
@@ -72,7 +72,8 @@
       }
     },
     { "type": "direct",   "tag": "direct" },
-    { "type": "block",    "tag": "block" }
+    { "type": "block",    "tag": "block" },
+    { "type": "block",    "tag": "hold" }
   ],
 
   "route": {

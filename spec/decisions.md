@@ -125,6 +125,27 @@ specs hold the design. Plugin and icon generator use `#!/usr/bin/env python3`;
 `menubar/install.sh` pins the interpreter it finds, so Intel and Apple Silicon
 Macs both work.
 
+## 2026-11-08 · Checked transport switch with a closed hold state
+Why: switching transports must never open a path outside the tunnel and
+should not leave Anthropic broken on a transport that does not work. The
+selector already held only tunnel transports and the pf guard blocks
+everything else, so no leak path existed; what was missing was a check before
+and after. A `block` outbound `hold` in the selector gives an explicit closed
+state between the two transports and a safe place to stay when neither
+answers. The new transport is probed first; after the switch the selector
+itself is probed. Failure returns to the previous transport by default
+(both are tunnel paths, so this costs nothing in safety) or stays on hold,
+by setting. Rejected: switching blind (old behaviour), and restarting
+sing-box per switch (longer gap, cuts every flow, not only Anthropic's).
+
+## 2026-11-08 · Indicator as a SwiftBar stream
+Why: as a scheduled plugin SwiftBar started a new Python process every 5 s
+(about 1.6 s each) and rebuilt the menu after each run, also on menu open; the
+menu opened late, flashed or stayed closed. The operator's other plugin is
+streamable and opens at once, so the indicator follows it: one process, a
+frame per tick, no refresh on open. Rejected: only turning off refresh on
+open (tried first, the menu still lagged).
+
 ## 2026-10-29 · One git-ignored private/ folder for all operator data
 Why: the repository is shared by every operator who clones it. A single folder
 that git ignores as a whole (`private/`: private/secrets/, notes.md, backups/) is

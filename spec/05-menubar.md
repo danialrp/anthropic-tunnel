@@ -3,7 +3,13 @@
 SwiftBar plugin `menubar/anthropic-tunnel.5s.py` (Python 3, stdlib only; the
 same file supplies the shared backend for the Linux GTK/AppIndicator tray,
 see spec/08 and `menubar/install-linux.sh`; the macOS frontend is unchanged),
-refresh 5 s, installed by `menubar/install.sh` (no sudo) into SwiftBar's
+SwiftBar `streamable` mode on macOS: one long-lived process writes a frame
+every `refresh_s` seconds (5) and SwiftBar swaps it in place, so the menu opens
+at once. Before, SwiftBar started a new process every 5 s (about 1.6 s each)
+and rebuilt the menu with each run: the menu opened late, flashed or did not
+open. A lock file (`stream.lock`) keeps a single stream; a menu action touches
+`wake` in the state folder so the stream redraws at once instead of being
+restarted. Linux (Argos/GTK) keeps one run per refresh. Installed by `menubar/install.sh` (no sudo) into SwiftBar's
 plugin folder (`~/Documents/SwiftBar/Plugins`, the operator's existing choice).
 Reads sing-box Clash API on 127.0.0.1:9090 with the secret from
 `private/secrets/clash-api.secret`. State between ticks in
@@ -66,8 +72,21 @@ Items are enabled/disabled by current state:
 - **Connect** (enabled only when DISABLED)
 - **Disconnect** (enabled only when CONNECTED/ACTIVE/DOWN) → runs tunnel-down.sh
 - **Restart tunnel**
-- **Transport ▸** WireGuard / VLESS (radio, switches the selector via API;
-  only transports present in config are shown)
+- **Transport ▸** every selector member except `hold` (radio; new
+  transports added to the config appear on their own). Choosing one runs a
+  checked switch, fail-closed at every step:
+  1. probe the new transport (`/proxies/<name>/delay` to api.anthropic.com);
+     no answer: no switch, stay on the current one;
+  2. selector → `hold`: all Anthropic connections are cut, new ones rejected;
+  3. selector → the new transport;
+  4. probe through the selector; answer: done.
+  Failure after the switch: back to the previous transport if it still
+  answers, otherwise stay on `hold`. Setting `switch_on_failure`
+  (`previous` default, or `hold` to always stay closed) in
+  `~/Library/Application Support/anthropic-tunnel-menubar/settings.json`,
+  with `switch_probe_timeout_ms` (5000) and `switch_stale_s` (60). While a
+  switch runs the icon shows red `⇄` and the transport items are disabled;
+  on `hold` it shows red `HOLD`. The pf leak guard stays on throughout.
 - **Stats ▸** session upload / download, active Anthropic connections (list of
   hosts), packets if the API exposes them (verified, not assumed)
 - **Open log**, **Copy diagnostics**

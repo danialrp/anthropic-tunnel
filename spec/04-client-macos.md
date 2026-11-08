@@ -36,14 +36,18 @@
   0.0.0.0/0 and ::/0, keepalive 25 s). Its `domain_resolver` is `dns-tunnel`
   with `ipv4_only`: the real IP of an Anthropic host is looked up through the
   tunnel, so even the DNS query for an Anthropic name never leaves directly.
-- `outbounds`: selector `anthropic` = [`wg-out`, `vless-out`], default
+- `outbounds`: selector `anthropic` = [`wg-out`, `vless-out`, `hold`], default
   `wg-out`, `interrupt_exist_connections` so a switch takes effect at once;
+  `hold` is a `block` outbound: the closed state the indicator puts the
+  selector in during a transport switch (spec/05), so Anthropic traffic is
+  rejected, never routed elsewhere, between two transports;
   `vless-out` = VLESS to the server on TCP 8444, `xtls-rprx-vision`, Reality
   with SNI www.apple.com, uTLS chrome fingerprint, public key + short_id from
   `private/secrets/`; `direct`, `block`. The selector never contains `direct`.
-  Switching transport: menu bar → Transport, or
-  `PUT /proxies/anthropic {"name":"vless-out"}` on the Clash API. The choice
-  persists in cache.db.
+  Switching transport: menu bar → Transport (checked switch, spec/05), or
+  `PUT /proxies/anthropic {"name":"vless-out"}` on the Clash API (unchecked).
+  The choice persists in cache.db, `hold` included: a tunnel restarted while
+  held stays closed.
 - `route.rules`, in order:
   1. `sniff` (TLS SNI / HTTP host), so a connection to a real IP that an app
      resolved by itself (e.g. Chrome's own DoH) is still recognised by domain
