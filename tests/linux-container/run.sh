@@ -30,6 +30,10 @@ docker exec "$NAME" bash -c '
   S=$(cat /usr/local/anthropic-tunnel/etc/clash-api.secret)
   curl -s -X PUT -H "Authorization: Bearer $S" -d "{\"name\":\"vless-out\"}" http://127.0.0.1:9090/proxies/anthropic -o /dev/null
   $B/guard.sh refresh
+  for host in api.openai.com chatgpt.com ws.chatgpt.com files.oaiusercontent.com; do
+    getent ahostsv4 "$host" | grep -Eq "^198[.]1[89][.]" || { echo "missing fake IP: $host"; exit 1; }
+  done
+  c https://api.openai.com/v1/models
   echo "--- api via tunnel (expect 401, fake remote_ip):"; c https://api.anthropic.com/v1/models
   echo "--- api by real IP with the tunnel up (expect 401, into the TUN):"
   c --resolve api.anthropic.com:443:160.79.104.10 https://api.anthropic.com/v1/models
@@ -41,7 +45,9 @@ docker exec "$NAME" bash -c '
   ip rule del pref 100
   echo "--- daemon stopped (expect: name fails, real IP refused, github 200)"
   systemctl stop anthropic-tunnel; resolvectl flush-caches; sleep 1
-  resolvectl query claude.ai 2>&1 | head -1
+  for host in claude.ai api.openai.com chatgpt.com; do
+    if resolvectl query "$host"; then echo "unexpected DNS answer: $host"; exit 1; fi
+  done
   c --resolve api.anthropic.com:443:160.79.104.10 https://api.anthropic.com/v1/models
   c https://github.com
   systemctl start anthropic-tunnel; sleep 3

@@ -1,11 +1,11 @@
 # anthropic-tunnel
 
-Route every connection to Anthropic and Claude through your own server, and
+Route every connection to the listed Anthropic and OpenAI domains through your own server, and
 block it when that server is unreachable. Everything else on the machine is
 left alone.
 
 anthropic-tunnel is a self-hosted, split, **fail-closed** tunnel. On your Mac
-or Linux machine it captures all traffic to Anthropic's domains (claude.ai,
+or Linux machine it captures all traffic to the protected domains (claude.ai, chatgpt.com, api.openai.com,
 api.anthropic.com, the Claude desktop app, Claude Code, the Chrome extension,
 sign-in, updates, telemetry) and sends it through a WireGuard or VLESS+Reality
 tunnel to a small server you run. GitHub, npm, Google, your company VPN and
@@ -39,9 +39,9 @@ profiles optionally use a local Xray helper.
 - **One known exit for all Anthropic services.** Every Claude product on the
   machine reaches Anthropic from your server's IP address, whichever network
   you are on.
-- **Only Anthropic traffic is touched.** A full VPN would also move your
-  browsing, downloads and work traffic onto the server. Here only six
-  Anthropic domains are routed; the rest of the machine behaves as before.
+- **Only listed traffic is touched.** A full VPN would also move your
+  browsing, downloads and work traffic onto the server. Here only 12
+  domain suffixes are routed; the rest of the machine behaves as before.
 - **No silent fallback.** Typical VPN clients send traffic direct when the
   tunnel drops. This project does the opposite: when the tunnel fails,
   Anthropic hosts stop resolving and stop connecting, so nothing goes out
@@ -65,7 +65,7 @@ profiles optionally use a local Xray helper.
  │            ▼                             │   or     │            ▼             │
  │  sing-box TUN (root service)             │  VLESS   │  out: direct to          │
  │   - fake IP for Anthropic names          │ ───────► │       api.anthropic.com, │
- │   - route Anthropic names, IP ranges,    │          │       claude.ai, ...     │
+ │   - route Anthropic names, IP ranges,    │          │       chatgpt.com, ...      │
  │     sniffed TLS SNI -> selector          │          └──────────────────────────┘
  │   - selector = [WireGuard, VLESS]        │
  │     (no "direct" member: fail-closed)    │
@@ -80,7 +80,7 @@ profiles optionally use a local Xray helper.
 A request to `api.anthropic.com` goes like this:
 
 1. The app asks the system resolver. A per-domain rule sends the question
-   for the six Anthropic domains to sing-box only. sing-box answers with a
+   for the 12 protected domains to sing-box only. sing-box answers with a
    fake address from `198.18.0.0/15`.
 2. The app connects to that fake address. The packet enters the TUN
    interface; sing-box maps it back to the name and routes it to the
@@ -92,10 +92,10 @@ Three things keep it fail-closed:
 
 - **The selector has no direct path.** If the chosen transport is down, the
   connection times out. There is nowhere else for it to go.
-- **The DNS layer outlives the daemon.** On macOS six files in
-  `/etc/resolver/` point the Anthropic domains at the TUN's DNS address. On
+- **The DNS layer outlives the daemon.** On macOS 12 files in
+  `/etc/resolver/` point the protected domains at the TUN's DNS address. On
   Linux a permanent dummy link carries systemd-resolved routing domains for
-  the same six names. When sing-box is not running, those names do not
+  the same 12 names. When sing-box is not running, those names do not
   resolve at all, and old fake addresses have no route.
 - **Leak guard.** A packet filter (pf on macOS, nftables on Linux) refuses
   every packet to an Anthropic address unless it leaves through the tunnel
@@ -116,14 +116,17 @@ Details: [`spec/01-architecture.md`](spec/01-architecture.md).
 
 ## What goes through the tunnel
 
-All subdomains of these six Anthropic-owned domains, taken from Anthropic's
-own network documentation:
+These suffixes and all their subdomains (Anthropic first, then OpenAI):
 
 ```
 anthropic.com   claude.ai   claude.com   claude.app   claudeusercontent.com   claudemcpcontent.com
+openai.com chatgpt.com oaistatic.com oaiusercontent.com oaistatsig.com cdn.openaimerge.com
 ```
 
-plus Anthropic's published IP ranges (`160.79.104.0/23`, `2607:6bc0::/48`).
+ChatGPT Voice connections to bare IPs are outside the domain rules.
+Existing installations need a fresh render and client install (including the DNS layer and guard).
+
+The tunnel also covers Anthropic's published IP ranges (`160.79.104.0/23`, `2607:6bc0::/48`).
 
 Third parties that Anthropic products also contact (GitHub, npm, Google
 storage, Cloudflare CDNs, Datadog telemetry) are **not** tunnelled on
@@ -262,7 +265,7 @@ sudo bash client/scripts/install.sh      # installs and starts the service
 
 `install.sh` copies the sing-box binary to `/usr/local/anthropic-tunnel/`,
 installs the rendered config, loads the launchd daemon
-`local.anthropic-tunnel` (starts at boot, restarts on crash), writes the six
+`local.anthropic-tunnel` (starts at boot, restarts on crash), writes the 12
 `/etc/resolver` files, and adds a sudoers entry so your user can run the
 connect, disconnect and restart scripts without a password. It then
 installs the leak guard (pf rules plus two root jobs), runs a self-test that
@@ -272,7 +275,7 @@ prints the status. Healthy output:
 ```
 daemon loaded : yes
 process       : running
-resolver files: 6/6
+resolver files: 12/12
 tun interface : up
 claude.ai ->  198.18.0.2      fake IP: the name was answered by the tunnel
 api check     : 401           Anthropic answered through the tunnel (401 = no API key, expected)
@@ -309,7 +312,7 @@ architecture, checks its pinned SHA-256, installs two systemd units
 (`anthropic-tunnel-dns` for the DNS layer, `anthropic-tunnel` for sing-box),
 marks its two network interfaces unmanaged for NetworkManager, adds the
 sudoers entry and prints the status. Healthy output matches the macOS one,
-with `dns layer : up (6/6 routing domains)` instead of resolver files.
+with `dns layer : up (12/12 routing domains)` instead of resolver files.
 
 For VLESS-only setup before deploying a separate Linux WireGuard peer, render
 with `bash client-linux/render.sh --vless-only`. Additional profiles and
@@ -359,18 +362,21 @@ entry; the indicator calls the same scripts.
 
 **Indicator states**
 
+SwiftBar shows total tunnel download speed. Colour follows the receive rate.
+
 | Colour | Title | Meaning |
 |---|---|---|
-| green | `✓` | connected, idle |
-| blue | `↓25K` | connected, Anthropic traffic in the last 10 seconds |
+| green | `25K/s` | above 10 KB/s |
+| orange | `4K/s` | positive through 10 KB/s |
+| red | `0B/s` | connected, no download |
 | red | `DOWN` | tunnel unreachable, Anthropic traffic is blocked |
 | grey | `OFF` | switched off on purpose, Anthropic goes direct |
 | grey | `?` | service starting or local API not answering |
 | red | `GUARD` | macOS: tunnel on but the leak guard is not active |
 | red | `PROXY` | macOS: a system proxy or transparent-proxy extension could carry Anthropic traffic around the tunnel |
 
-Red appears only after two failed probes in a row, so a short network hiccup
-does not flash red. The menu has the status line with latency and uptime,
+The DOWN warning appears only after two failed probes in a row, so a short network hiccup
+does not flash red. The menu has the status line with uptime, separate pings beside each provider’s rates on macOS,
 connect, disconnect and restart, the transport switch, live statistics,
 diagnostics and the log.
 
@@ -386,7 +392,7 @@ Every command, troubleshooting steps and server operations:
 - **If the scripts themselves are broken, macOS:**
   ```bash
   sudo launchctl bootout system/local.anthropic-tunnel
-  sudo rm -f /etc/resolver/anthropic.com /etc/resolver/claude.ai /etc/resolver/claude.com /etc/resolver/claude.app /etc/resolver/claudeusercontent.com /etc/resolver/claudemcpcontent.com
+  sudo rm -f /etc/resolver/anthropic.com /etc/resolver/claude.ai /etc/resolver/claude.com /etc/resolver/claude.app /etc/resolver/claudeusercontent.com /etc/resolver/claudemcpcontent.com /etc/resolver/openai.com /etc/resolver/chatgpt.com /etc/resolver/oaistatic.com /etc/resolver/oaiusercontent.com /etc/resolver/oaistatsig.com /etc/resolver/cdn.openaimerge.com
   ```
 - **If the scripts themselves are broken, Linux:**
   ```bash

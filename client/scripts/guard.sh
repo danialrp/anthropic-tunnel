@@ -1,15 +1,17 @@
 #!/bin/bash
-# Leak guard (macOS, pf). Blocks every outgoing packet to Anthropic addresses
-# unless it leaves through this project's utun. Independent of sing-box: when
-# the daemon is down, or another VPN owns the routes, nothing reaches
-# Anthropic directly. Rules live in our own anchor under Apple's
+# Leak guard (macOS, pf). No packet to an Anthropic address leaves except
+# through this project's utun. When another VPN's routes send one elsewhere,
+# an app's packet is steered back into our utun; everything else is blocked.
+# Independent of sing-box: when the daemon is down nothing reaches Anthropic
+# directly. Rules live in our own anchor under Apple's
 # "com.apple/*" hook, so /etc/pf.conf is never edited.
 #   guard.sh apply    (launchd, every 5 s) enable pf, (re)load the anchor with
 #                     the current utun name, write the status file
 #   guard.sh refresh  (launchd, every 5 min) update the dynamic address table
 #                     through the tunnel
-#   guard.sh selftest check that Anthropic works through the tunnel and that a
-#                     guarded address is refused on the physical interface
+#   guard.sh selftest check that Anthropic works through the tunnel, and that a
+#                     request forced onto the physical interface is steered into
+#                     the tunnel for a user and refused for root
 #   guard.sh down     remove the anchor and release our pf reference
 #   guard.sh status   print anchor rules, tables and pf state
 set -u
@@ -40,7 +42,14 @@ render_rules() {
     if [ -n "$u" ]; then
       echo "pass out quick on $u to <anthropic_static>"
       echo "pass out quick on $u to <anthropic_dynamic>"
+      # App packets (TCP/UDP, IPv4) that another VPN's routes sent to a different interface are
+      # steered into our utun, so Anthropic keeps working beside that VPN; sing-box takes them
+      # with their original source address. Never root's: sing-box runs as root, and steering
+      # its own direct outbound back into the TUN would loop. Root falls through to the block.
+      echo "pass out quick route-to ($u $TUN_ADDR) inet proto { tcp udp } to <anthropic_static> user != 0"
+      echo "pass out quick route-to ($u $TUN_ADDR) inet proto { tcp udp } to <anthropic_dynamic> user != 0"
     fi
+    # everything else to Anthropic (IPv6 off the tunnel, or no tunnel at all) is refused
     echo "block return out quick to <anthropic_static>"
     echo "block return out quick to <anthropic_dynamic>"
   } > "$RULES.new"
@@ -90,18 +99,32 @@ refresh() {
   fi
 }
 
-# exit 0 = both fine, 2 = Anthropic not reachable through the tunnel, 3 = guard not refusing
+# exit 0 = fine, 2 = Anthropic not reachable through the tunnel,
+# 3 = a request forced onto the physical link was neither steered into the tunnel nor refused,
+# 4 = safe but not steered: refused instead (Anthropic would stop beside another VPN)
 selftest() {
   code=$(curl -s --max-time 15 -o /dev/null -w '%{http_code}' https://api.anthropic.com/v1/models || true)
   echo "Anthropic through the tunnel: HTTP $code (expect 401)"; [ "$code" = 401 ] || return 2
-  ok=yes
   phys=$(netstat -rn -f inet | awk '$1=="default" && $NF !~ /^utun/ {print $NF; exit}')
-  # a fake-IP address is guarded like Anthropic's ranges but routes nowhere: safe to probe on the physical link
-  out=$(curl -s --interface "$phys" --max-time 5 -o /dev/null -w '%{http_code} %{time_total}' http://198.18.255.254/ 2>/dev/null || true)
-  code2=${out%% *}; secs=${out##* }
-  echo "guarded address via $phys: HTTP $code2 after ${secs}s (expect 000 in well under 1 s: refused by the guard, not a timeout)"
-  awk -v c="$code2" -v s="$secs" 'BEGIN { exit !(c == "000" && s + 0 < 1) }' || ok=no
-  [ "$ok" = yes ] || return 3
+  srv=$(cat "$ETC/server-ip" 2>/dev/null)
+  # bound to the physical interface, as if another VPN had taken the routes.
+  # Root (like sing-box) must be refused; any other user is steered into the tunnel.
+  out=$(curl -s --interface "$phys" --max-time 5 -o /dev/null -w '%{http_code} %{time_total}' https://claude.ai/cdn-cgi/trace 2>/dev/null || true)
+  code=${out%% *}; secs=${out##* }
+  if [ "$code" = 000 ] && awk -v s="$secs" 'BEGIN { exit !(s + 0 < 1) }'; then
+    echo "Anthropic forced onto $phys as root: refused after ${secs}s (expected: root is never steered)"
+  else
+    echo "Anthropic forced onto $phys as root: HTTP $code after ${secs}s, NOT refused"; return 3
+  fi
+  out=$(sudo -u nobody /usr/bin/curl -s --interface "$phys" --max-time 10 -w '\n%{time_total}' https://claude.ai/cdn-cgi/trace 2>/dev/null || true)
+  ip=$(printf '%s\n' "$out" | awk -F= '$1=="ip"{print $2}'); secs=$(printf '%s\n' "$out" | tail -n 1)
+  if [ -n "$ip" ] && [ "$ip" = "$srv" ]; then
+    echo "Anthropic forced onto $phys as a user: steered into the tunnel (Anthropic sees the server)"
+  elif [ -z "$ip" ] && awk -v s="$secs" 'BEGIN { exit !(s + 0 < 1) }'; then
+    echo "Anthropic forced onto $phys as a user: refused after ${secs}s (safe, but not steered into the tunnel)"; return 4
+  else
+    echo "Anthropic forced onto $phys as a user: NOT through the tunnel (seen as '${ip:-no answer}' after ${secs}s)"; return 3
+  fi
 }
 
 case "${1:-}" in

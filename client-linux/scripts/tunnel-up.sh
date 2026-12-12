@@ -5,4 +5,4 @@ set -eu
 need_root
 [ -f "$UNIT_DIR/$UNIT" ] || { echo "not installed: $UNIT_DIR/$UNIT missing (run install.sh)" >&2; exit 1; }
 systemctl enable --now --quiet "$GUARD_UNIT" "$DNS_UNIT" "$UNIT" "$GUARD_TIMER"
-echo "tunnel UP: leak guard on, Anthropic DNS -> $DNS_LISTEN, $UNIT running"
+echo "tunnel UP: leak guard on, protected DNS -> $DNS_LISTEN, $UNIT running"

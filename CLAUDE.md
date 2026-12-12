@@ -13,7 +13,7 @@ write into the repo is English.
 
 ## Rule 0 — the one that cannot be negotiated
 
-**Every byte exchanged with anything Anthropic-owned goes through the tunnel.
+**Every byte exchanged with the protected Anthropic and OpenAI domains goes through the tunnel.
 No exceptions, no fallback, no "temporary" direct path.** This covers every
 product and every path: claude.ai in any browser, the Claude desktop app,
 Claude Code CLI, the Agent SDK, plugins, hooks, MCP servers that talk to
@@ -85,7 +85,7 @@ suffix so new subdomains are covered automatically.
    scripts, launchd/systemd/pf/docker state, or running anything on the
    server waits for the operator's direct go-ahead for that step in chat.
    Specs and docs do not.
-10. **Third parties stay off the tunnel.** Only Anthropic-owned domains
+10. **Third parties stay off the tunnel.** Only listed Anthropic and OpenAI domains
    (`spec/02` Section A) are tunnelled. GitHub, npm, Cloudflare, Google,
    Datadog and similar have their own infrastructure and go direct, even when
    an Anthropic product talks to them. Never add them to the tunnel rules.
@@ -110,7 +110,7 @@ suffix so new subdomains are covered automatically.
 - `README.md`                what this is, requirements, quick start for a new operator
 - `spec/00-overview.md`      goals, scope, threat model, status
 - `spec/01-architecture.md`  components and data flow
-- `spec/02-domains.md`       the Anthropic domain list (source of truth for rules)
+- `spec/02-domains.md`       the protected domain list (source of truth for rules)
 - `spec/03-server.md`        Docker stack, WireGuard + VLESS/Reality, pre-flight findings
 - `spec/04-client-macos.md`  sing-box TUN, DNS (resolver files), launchd, scripts
 - `spec/05-menubar.md`       SwiftBar indicator: states, colours, menu, icon

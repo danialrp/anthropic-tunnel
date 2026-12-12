@@ -5,7 +5,7 @@
  ┌────────────────────────────────────┐              ┌──────────────────────────────┐
  │ apps: Chrome, Claude.app, claude   │              │ container anthropic-tunnel-  │
  │ CLI, hooks, MCP, curl ...          │              │ sing-box (sing-box 1.14.4)   │
- │     │ DNS for 6 Anthropic apexes   │  WireGuard   │  in: wireguard  UDP 51820    │
+ │     │ DNS for protected suffixes   │  WireGuard   │  in: wireguard  UDP 51820    │
  │     │ → /etc/resolver → 172.19.0.2 │  UDP 51820   │  in: vless+Reality TCP 8444  │
  │     ▼                              │ ───────────► │          │                   │
  │ utun (sing-box TUN, 172.19.0.1)    │  or VLESS    │          ▼                   │
@@ -33,9 +33,9 @@
 2. **Client** (`client/`): sing-box 1.14.4 as a system launchd daemon
    (`local.anthropic-tunnel`, binary and config under
    `/usr/local/anthropic-tunnel/`), TUN inbound with `auto_route`, fake-IP DNS
-   for the six apexes, route rules by domain suffix, Anthropic IP range and
+   for the protected suffixes, route rules by domain suffix, Anthropic IP range and
    sniffed SNI, selector `anthropic` = [`wg-out`, `vless-out`] with no direct
-   member, six `/etc/resolver` files pointing the apexes at the TUN DNS,
+   member, 12 `/etc/resolver` files pointing the apexes at the TUN DNS,
    sudoers entry for the up/down/restart scripts. Details in 04.
 3. **Menu bar** (`menubar/`): SwiftBar 2.1.1 plugin
    (`anthropic-tunnel.5s.py`) reading the Clash API every 5 s: four states,
@@ -43,8 +43,8 @@
    same file runs under Argos on Ubuntu GNOME.
 4. **Linux client** (`client-linux/`): the Mac client translated to Ubuntu:
    systemd `anthropic-tunnel.service` (sing-box, root), a persistent dummy
-   link `anthropic-dns0` whose systemd-resolved routing domains send the six
-   apexes only to a sing-box DNS listener on that link's address (the
+   link `anthropic-dns0` whose systemd-resolved routing domains send the protected
+   suffixes only to a sing-box DNS listener on that link's address (the
    `/etc/resolver` equivalent, fail-closed), own WireGuard peer
    `10.66.66.3/32`. Details in 08.
 

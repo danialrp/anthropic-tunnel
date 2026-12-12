@@ -10,17 +10,17 @@
     "rules": [
       {
         "inbound": ["tun-in", "dns-in"],
-        "domain_suffix": ["anthropic.com", "claude.ai", "claude.com", "claude.app", "claudeusercontent.com", "claudemcpcontent.com"],
+        "domain_suffix": ["anthropic.com", "claude.ai", "claude.com", "claude.app", "claudeusercontent.com", "claudemcpcontent.com", "openai.com", "chatgpt.com", "oaistatic.com", "oaiusercontent.com", "oaistatsig.com", "cdn.openaimerge.com"],
         "query_type": ["A", "AAAA"],
         "action": "route", "server": "fake"
       },
       {
-        "domain_suffix": ["anthropic.com", "claude.ai", "claude.com", "claude.app", "claudeusercontent.com", "claudemcpcontent.com"],
+        "domain_suffix": ["anthropic.com", "claude.ai", "claude.com", "claude.app", "claudeusercontent.com", "claudemcpcontent.com", "openai.com", "chatgpt.com", "oaistatic.com", "oaiusercontent.com", "oaistatsig.com", "cdn.openaimerge.com"],
         "query_type": ["HTTPS", "SVCB"],
         "action": "reject"
       },
       {
-        "domain_suffix": ["anthropic.com", "claude.ai", "claude.com", "claude.app", "claudeusercontent.com", "claudemcpcontent.com"],
+        "domain_suffix": ["anthropic.com", "claude.ai", "claude.com", "claude.app", "claudeusercontent.com", "claudemcpcontent.com", "openai.com", "chatgpt.com", "oaistatic.com", "oaiusercontent.com", "oaistatsig.com", "cdn.openaimerge.com"],
         "action": "route", "server": "dns-tunnel"
       }
     ],
@@ -89,7 +89,7 @@
       { "protocol": "dns", "action": "hijack-dns" },
       { "port": 53, "network": "udp", "action": "hijack-dns" },
       {
-        "domain_suffix": ["anthropic.com", "claude.ai", "claude.com", "claude.app", "claudeusercontent.com", "claudemcpcontent.com"],
+        "domain_suffix": ["anthropic.com", "claude.ai", "claude.com", "claude.app", "claudeusercontent.com", "claudemcpcontent.com", "openai.com", "chatgpt.com", "oaistatic.com", "oaiusercontent.com", "oaistatsig.com", "cdn.openaimerge.com"],
         "action": "route", "outbound": "anthropic"
       },
       { "ip_cidr": ["160.79.104.0/23", "2607:6bc0::/48"], "action": "route", "outbound": "anthropic" },

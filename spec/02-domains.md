@@ -1,11 +1,13 @@
-# 02 — Anthropic domains (source of truth for routing rules)
+# 02 — Protected domains (source of truth for routing rules)
 
 **Status:** researched 2026-10-28 by a Sonnet agent from official docs plus live
 redirect checks. Rules in `client/sing-box/` are generated from Section A and
 from whichever Section C entries the operator approves (see `decisions.md`).
 Match type is `domain_suffix`, so every subdomain is covered.
 
-## A. Anthropic-owned apex domains → TUNNEL (suffix rules)
+## A. Tunnel suffixes
+
+### A1. Anthropic-owned apex domains
 
 The only official wildcard list is the Claude Desktop "Full list" (S2). It
 names six apex domains:
@@ -20,6 +22,23 @@ claudemcpcontent.com    (MCP apps / widgets)
 ```
 
 No other Anthropic-owned apex was found in any official document.
+
+### A2. OpenAI and ChatGPT (2026-12-12)
+
+```
+openai.com
+chatgpt.com
+oaistatic.com
+oaiusercontent.com
+oaistatsig.com
+cdn.openaimerge.com
+```
+
+[OpenAI network requirements](https://help.openai.com/en/articles/9247338-network-recommendations-for-chatgpt-errors-on-web-and-apps)
+cover ChatGPT, Codex WebSockets, authentication, assets and file transfers.
+Use only the documented CDN hostname under openaimerge.com. Third-party
+vendors remain direct. Bare IP connections such as Voice UDP/3478 cannot
+be identified by suffix. No shared CDN ranges are routed wholesale.
 
 ## B. Hostnames observed, by product (all fall under Section A)
 

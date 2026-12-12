@@ -155,3 +155,19 @@
 - 2026-10-29 · Second person added as a full user `user2` with their own credentials: WireGuard key pair and pre-shared key (peer 10.66.66.4/32), VLESS user `user2` with its own UUID, own Reality short_id. Server config re-rendered (`sing-box check` passed) and deployed after the operator's go; the same deploy put the Linux peer 10.66.66.3 live (todo 5 closed). Container restarted in seconds, both ports listening, no log errors. Both user2 transports tested from the Mac with a throwaway local sing-box: api.anthropic.com HTTP 401 through VLESS and through WireGuard. Server log shows `[user2]` / 10.66.66.4 separately from `[mac]` / 10.66.66.2. Mac tunnel healthy after the restart. Connection sheet for the person written outside the repo; location in `private/notes.md`.
 - 2026-11-08 · Indicator: now a SwiftBar stream (one process, frame every 5 s, single-instance lock, actions wake it); turning off refresh on open alone did not fix the slow or missing menu. Operator confirmed the menu opens normally. Checked transport switch: probe the new transport, selector to the new `hold` block outbound, switch, probe through the selector; failure returns to the previous transport or stays on hold (setting `switch_on_failure`). Transport list now hides `hold`; red `⇄` while switching, red `HOLD` when held. macOS template gained `hold`; rendered config passed `sing-box check`. Plugin installed; the operator reinstalled the daemon, live selector = wg-out, vless-out, hold.
 - 2026-11-08 · Checked transport switch tested on the Mac from the command line: wg-out → vless-out in 2.7 s and back in 2.4 s, Anthropic saw the server after each; a failing pre-check (probe timeout 1 ms) left the selector on wg-out; `hold` as a target is ignored. Each selector step is read back from the API, so the switch passed through `hold`. 0 direct Anthropic connections in the sing-box log for the test window. Not yet exercised on a real network: the fallback after a transport that fails after the switch.
+
+- 2026-12-12 · Added OpenAI and ChatGPT suffixes to both client templates, DNS layers, guard discovery, diagnostics and tests. Deployment pending.
+- 2026-12-12 · Added per-provider SwiftBar rates, session counters and a macOS upgrade with live verification.
+
+- 2026-12-12 · Changed the active menu icon and rates from blue to violet.
+
+- 2026-12-12 · Added SwiftBar latency bars and a numeric title. Simulated installer and traffic tests passed. The sandbox denied creation of the installer temporary file. The running plugin had provider counters but differed from source. Added a source check before live traffic verification.
+- 2026-12-12 · Operator installed the SwiftBar update. Despite an open error (-609), SwiftBar ran and fresh samples continued. Source comparison, fake DNS for all three test hosts, HTTP 401 and bidirectional counters for both providers passed. Checked the installed title function with live latency. Visual inspection remains open.
+
+- 2026-12-12 · Changed the macOS title to AI plus total tunnel receive speed. Updated title tests and documentation. Reinstallation pending.
+
+- 2026-12-12 · Moved SwiftBar ping to the first row of Stats. Added tests for available and missing latency. Installation pending.
+
+- 2026-12-12 · Removed the SwiftBar AI prefix and switched colours to receive speed. Added tests around zero and 10 KB/s. Reinstallation pending.
+
+- 2026-12-12 · Moved Ping out of Stats to both SwiftBar provider rows. Added an OpenAI delay test, independent failure tests and live sample verification. Installation pending.

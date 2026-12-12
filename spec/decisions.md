@@ -249,3 +249,37 @@ log tell the two people apart (`[mac]` versus `[user2]`, 10.66.66.2 versus
 route. The server's own public keys (WireGuard, Reality) are shared by
 design; they identify the server and are not secrets. Rejected: reusing the
 operator's keys; a personal name in the public template (rule 4).
+
+## 2026-12-12 · Shared provider routing
+
+Extend the six Anthropic suffixes with the six OpenAI entries in spec/02. Both use the existing anthropic selector to keep transport switching atomic and avoid server changes. Third-party hosts stay direct.
+
+## 2026-12-12 · SwiftBar provider rates
+
+Use host suffixes within the shared selector to distinguish providers without counting direct traffic.
+
+## 2026-12-12 · Active colour
+
+Use dark violet and light lavender text for contrast while keeping the existing state keys and warning colours.
+
+## 2026-12-12 · SwiftBar latency display
+
+On macOS, latency determines bar count and colour even during transfers.
+Keeping speeds in the menu prevents title width changes. This supersedes
+the violet active colour on macOS. Linux retains the activity indicator.
+
+## 2026-12-12 · SwiftBar receive speed
+
+Prefix aggregate receive speed with AI to identify the tunnel. Keep latency colours and warning labels. This supersedes the numeric latency title.
+
+## 2026-12-12 · Ping under Stats
+
+Keep the SwiftBar status line short by placing the existing tunnel delay under Stats. No extra network probe is needed.
+
+## 2026-12-12 · Receive-rate colours
+
+Remove the AI prefix and use actual download speed for both bars and title. Idle connections show red zero. Explicit warnings retain priority. Ping stays in Stats.
+
+## 2026-12-12 · Separate provider delays
+
+Show each delay next to its rates so the Anthropic measurement cannot be mistaken for OpenAI latency. Run both checks concurrently through the selected tunnel. Keep transport decisions unchanged.

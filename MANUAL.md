@@ -5,6 +5,8 @@ command on macOS and Linux, troubleshooting, updates, server operations and
 secrets. For what the project is and the first installation, read
 [`README.md`](README.md). Design details live in [`spec/`](spec/).
 
+Both providers use the same transport. To upgrade, repeat the client render and install steps in the README and refresh the indicator. A restart alone cannot install new resolver rules. Verify 12/12 domains and fake addresses for api.openai.com and chatgpt.com. The API health probe tests Anthropic only.
+
 Commands that start with `sudo` ask for your password unless they are one of
 the three control scripts (`tunnel-up.sh`, `tunnel-down.sh`,
 `tunnel-restart.sh`), which the installer allows without a password.
@@ -15,7 +17,7 @@ the three control scripts (`tunnel-up.sh`, `tunnel-down.sh`,
 |---|---|---|
 | Server | Docker container `anthropic-tunnel-sing-box` under `/opt/anthropic-tunnel/` | binds one UDP port (WireGuard) and one TCP port (VLESS); touches nothing else on the host |
 | macOS | launchd daemon `local.anthropic-tunnel` (sing-box in TUN mode, root) | starts at boot before login; restarted within a second if it dies |
-| macOS | six files in `/etc/resolver/` | send the Anthropic domains to the tunnel's DNS; without the daemon these names do not resolve |
+| macOS | 12 files in `/etc/resolver/` | send the Anthropic domains to the tunnel's DNS; without the daemon these names do not resolve |
 | Linux | systemd units `anthropic-tunnel` (sing-box) and `anthropic-tunnel-dns` (DNS layer) | start at boot; `Restart=always` |
 | Linux | dummy link `anthropic-dns0` with systemd-resolved routing domains | the Linux counterpart of the resolver files |
 | Both | menu bar indicator (SwiftBar on macOS, GTK/AppIndicator on Linux) | status, statistics, connect and disconnect, transport switch |
@@ -26,27 +28,27 @@ imported profiles; the Transport menu lists the rendered selector members.
 
 ## 2. The indicator
 
-Icon: three concentric circles, coloured by state, with a short title.
+SwiftBar shows total tunnel receive speed (K/s means KB/s). Open the menu for latency and per-provider rates.
 
 | Colour | Title | Meaning | What to do |
 |---|---|---|---|
-| green | `✓` | connected, idle; latency is in the menu's status line | nothing |
-| blue | `↓25K`, `↑3K` or `↓0` | connected and Anthropic traffic moved in the last 10 seconds; the title is the current rate (`↓0`: nothing in this 5-second tick, still inside the active window) | nothing |
+| green | `25K/s` | above 10 KB/s | nothing |
+| orange | `4K/s` | positive through 10 KB/s | normal for light traffic |
+| red | `0B/s` | connected, no download | normal when idle |
 | red | `DOWN` | tunnel unreachable; Anthropic traffic is blocked (kill switch) | see [Troubleshooting](#4-troubleshooting) |
 | grey | `OFF` | switched off on purpose; Anthropic goes **direct** | Connect when you want it back |
 | grey | `?` | service restarting or the local API not answering | wait a few seconds |
-| green or blue with `·` | `·` | one probe failed, not yet red | wait for the next probe |
 | red (macOS) | `GUARD` | tunnel on, but the leak guard is missing, off or stalled | see [Troubleshooting](#guard-red) |
 | red (macOS) | `PROXY` | a system proxy or a transparent-proxy extension is active: apps using it go around the tunnel | switch that proxy off |
 
-Red needs two failed probes in a row, so a short network hiccup does not
+The DOWN warning needs two failed probes in a row, so a short network hiccup does not
 flash red. The probe is a real request to `api.anthropic.com` through the
-tunnel, so green means "Anthropic answers through the tunnel", not only
+tunnel, so a successful probe means "Anthropic answers through the tunnel", not only
 "the WireGuard handshake works".
 
 **Menu** (click the icon):
 
-- Status line, for example `Connected via wg-out · 640 ms · up 3h 12m`.
+- Status line, for example `Connected via wg-out · up 3h 12m`.
 - **Connect** (enabled only when off), **Disconnect** and **Restart tunnel**
   (enabled only when on).
 - **Transport**: the configured profiles, with the active one marked. The
@@ -55,6 +57,7 @@ tunnel, so green means "Anthropic answers through the tunnel", not only
   (red `⇄`), and it opens again only after a test through the new one. If
   that fails it goes back to the previous transport, or stays blocked (red
   `HOLD`) when the previous one fails too; pick a transport to leave `HOLD`. Linux imports appear here after applying them.
+- **Anthropic and OpenAI** each show upload, download and their own HTTPS delay on macOS. A dash means no current sample.
 - **Stats**: session upload and download, current rate, the Anthropic hosts
   with open connections and their volume.
 - **Anthropic via tunnel: yes/no**, and in the red state **Server reachable
@@ -91,14 +94,14 @@ Healthy status on macOS:
 ```
 daemon loaded : yes
 process       : running
-resolver files: 6/6
+resolver files: 12/12
 tun interface : up
 claude.ai ->  198.18.0.2      fake IP: answered by the tunnel's DNS
 api check     : 401           Anthropic reached through the tunnel (no API key, so 401)
 ```
 
 On Linux the first lines read `daemon enabled`, `process` and
-`dns layer : up (6/6 routing domains)`.
+`dns layer : up (12/12 routing domains)`.
 
 Check that a request really goes through the tunnel (expect `401` and a
 `remote_ip` in `198.18.0.0/15`):
@@ -240,7 +243,7 @@ macOS:
 
 ```bash
 sudo launchctl bootout system/local.anthropic-tunnel
-sudo rm -f /etc/resolver/anthropic.com /etc/resolver/claude.ai /etc/resolver/claude.com /etc/resolver/claude.app /etc/resolver/claudeusercontent.com /etc/resolver/claudemcpcontent.com
+sudo rm -f /etc/resolver/anthropic.com /etc/resolver/claude.ai /etc/resolver/claude.com /etc/resolver/claude.app /etc/resolver/claudeusercontent.com /etc/resolver/claudemcpcontent.com /etc/resolver/openai.com /etc/resolver/chatgpt.com /etc/resolver/oaistatic.com /etc/resolver/oaiusercontent.com /etc/resolver/oaistatsig.com /etc/resolver/cdn.openaimerge.com
 ```
 
 Linux:
@@ -278,7 +281,7 @@ Installed paths:
 | `/var/log/anthropic-tunnel/sing-box.log` | service log |
 | `/Library/LaunchDaemons/local.anthropic-tunnel.plist` | service definition |
 | `/etc/sudoers.d/anthropic-tunnel` | password-free access to the three control scripts |
-| `/etc/resolver/<six domains>` | per-domain DNS |
+| `/etc/resolver/<12 domains>` | per-domain DNS |
 | `/Library/LaunchDaemons/local.anthropic-tunnel.guard.plist`, `.guard-refresh.plist` | leak guard jobs (every 5 s, every 5 min) |
 | pf anchor `com.apple/250.anthropic-tunnel` | leak guard rules (no change to `/etc/pf.conf`) |
 | `/usr/local/anthropic-tunnel/etc/guard-status` | leak guard state for the indicator |
@@ -463,3 +466,16 @@ The binding version is [`CLAUDE.md`](CLAUDE.md).
 - Every change updates its spec, the decision log, the history, the open
   tasks and, when a command changed, this manual.
 - Personal details stay in the git-ignored `private/notes.md`.
+
+### macOS upgrade with SwiftBar verification
+
+Run `bash client/scripts/update-and-verify.sh` from the repository as the
+logged-in user. It renders and reinstalls the client, restarts SwiftBar and
+checks fake DNS, unauthenticated API responses and both provider byte counters.
+Expect a brief tunnel interruption. See spec/06 for the manual revert.
+
+### Verify a SwiftBar-only update
+
+From the repository root, run `bash menubar/install.sh && python3 -B tests/verify-menubar-macos.py`.
+The installer relaunches SwiftBar. The verifier checks the installed plugin,
+protected DNS and both providers' counters using unauthenticated API requests.

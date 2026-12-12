@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Regenerate the base64 PNG icons embedded in anthropic-tunnel.5s.py.
-Three concentric circles, 18x18 px (SwiftBar shows images at pixel size), one colour per state.
-Usage: python3 menubar/make_icons.py  (rewrites the ICONS block in the plugin)"""
+18x18 px signal bars for SwiftBar and concentric circles for Linux.
+Usage: python3 menubar/make_icons.py  (rewrites the ICONS and BARS blocks in the plugin)"""
 import zlib, struct, base64, re, os
-COLS = {"green": "#34c759", "yellow": "#007aff", "red": "#ff3b30", "grey": "#8e8e93"}
+COLS = {"green": "#34c759", "yellow": "#9254ed", "red": "#ff3b30", "grey": "#8e8e93"}
 def png(w, h, rows):
     raw = b''.join(b'\x00' + bytes(r) for r in rows)
     def chunk(t, d): return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
@@ -25,10 +25,28 @@ def icon(hexcol, size=18, ss=8):
             row += [r, g, b, int(255 * cov / (ss * ss))]
         rows.append(row)
     return base64.b64encode(png(size, size, rows)).decode()
+def signal(color, filled):
+    rgb = bytes.fromhex(color[1:])
+    rows = []
+    for y in range(18):
+        row = bytearray(18 * 4)
+        for i, (x, height) in enumerate(zip((0, 5, 10, 15), (5, 8, 12, 16))):
+            if 17 - height <= y < 17:
+                row[4*x:4*x+12] = (rgb + bytes([255 if i < filled else 48])) * 3
+        rows.append(row)
+    return base64.b64encode(png(18, 18, rows)).decode()
+
 if __name__ == "__main__":
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "anthropic-tunnel.5s.py")
     s = open(p).read()
     block = "ICONS = {\n" + "".join(f'    "{k}": "{icon(v)}",\n' for k, v in COLS.items()) + "}\n"
     s2 = re.sub(r"ICONS = \{\n(?:    \"[a-z]+\": \"[^\"]*\",\n)*\}\n", block, s)
     assert s2 != s or "ICONS = {" in s, "ICONS block not found"
+    bars = {"excellent": ("#34c759", 4), "good": ("#34c759", 3),
+            "slow": ("#ff9500", 2), "poor": ("#ff3b30", 1),
+            "error": ("#ff3b30", 4), "idle": ("#8e8e93", 4)}
+    block = "BARS = {\n" + "".join(f'    "{k}": ("{c}", "{signal(c, n)}"),\n'
+                                     for k, (c, n) in bars.items()) + "}\n"
+    s2, count = re.subn(r"BARS = \{\n(?:    .*\n)*\}\n", block, s2)
+    assert count == 1
     open(p, "w").write(s2); print("icons embedded")

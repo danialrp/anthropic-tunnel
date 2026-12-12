@@ -35,6 +35,7 @@ case "$rc" in
   0) echo "leak guard ON and verified"; bash "$BIN/guard.sh" status ;;
   2) echo "Anthropic does not answer through the tunnel with the guard on: rolling back" >&2
      guard_stop; echo "guard removed; tunnel unchanged" >&2; exit 1 ;;
-  3) echo "WARNING: the guard is loaded but the probe was not refused; check: sudo bash $BIN/guard.sh status" >&2; exit 1 ;;
+  3) echo "WARNING: the guard is loaded but a request forced off the tunnel was neither steered nor refused; check: sudo bash $BIN/guard.sh status" >&2; exit 1 ;;
+  4) echo "leak guard ON (refusing); steering into the tunnel did not work, so Anthropic stops while another VPN owns the routes"; bash "$BIN/guard.sh" status ;;
   *) echo "self-test error $rc" >&2; exit 1 ;;
 esac

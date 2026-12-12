@@ -195,7 +195,7 @@ TUN, fake-IP resolution and API HTTP 401 are the expected basic health results.
 | Piece | Runs as | Started by | Purpose |
 |---|---|---|---|
 | sing-box 1.14.4 (TUN + DNS listener) | root | systemd `anthropic-tunnel.service` | routing, DNS, kill switch |
-| DNS layer | root (oneshot) | systemd `anthropic-tunnel-dns.service` | the six apexes resolve only through sing-box, even when it is down |
+| DNS layer | root (oneshot) | systemd `anthropic-tunnel-dns.service` | the protected suffixes resolve only through sing-box, even when it is down |
 | Indicator | user | GTK/AppIndicator + desktop login entry | Linux tray frontend reuses `menubar/anthropic-tunnel.5s.py` status/actions |
 
 Files: `client-linux/` (config template, render.sh, systemd units,
@@ -213,14 +213,14 @@ Identical to the macOS template except:
 - TUN `interface_name: anthropic-tun0`, `dns_mode: disabled`. With the
   default (`hijack`) sing-box 1.14 on Linux runs `resolvectl domain <tun> ~.`
   and makes its TUN the DNS route for every domain (research 2026-10-29,
-  sing-tun `tun_linux.go`). That is not the six-suffix design, and the setting
+  sing-tun `tun_linux.go`). That is not the split DNS design, and the setting
   vanishes with the TUN, so it is disabled and our own layer is used instead.
 - A second inbound: `direct` on `172.19.0.9:5553` (UDP+TCP; the address of
   the dummy link created by the DNS layer) with `override_address
   172.19.0.2:53`. The first route rule sends that inbound to `hijack-dns`.
   This is the DNS server that systemd-resolved talks to. The daemon unit
   `Requires=` the DNS unit so the address exists before sing-box binds it.
-- DNS rule 1 (fake-IP for the six suffixes) matches `inbound: [tun-in, dns-in]`.
+- DNS rule 1 (fake-IP for the protected suffixes) matches `inbound: [tun-in, dns-in]`.
 - WireGuard: own key (`private/secrets/wg-linux.key`), own address `10.66.66.3/32`,
   own peer on the server (`server/sing-box/config.template.json`). The Mac's
   peer is never shared: two clients on one WireGuard peer would steal each
@@ -275,7 +275,7 @@ Two resolved facts shaped the design (research + container test, 2026-10-29):
 So `dns-layer.sh up` does: `ip link add anthropic-dns0 type dummy`, give it
 `172.19.0.9/32` (resolved ignores a link without an address, and sing-box
 listens there), `resolvectl dns anthropic-dns0 172.19.0.9:5553`, `resolvectl domain anthropic-dns0 ~anthropic.com
-~claude.ai ~claude.com ~claude.app ~claudeusercontent.com ~claudemcpcontent.com`,
+~claude.ai ~claude.com ~claude.app ~claudeusercontent.com ~claudemcpcontent.com ~openai.com ~chatgpt.com ~oaistatic.com ~oaiusercontent.com ~oaistatsig.com ~cdn.openaimerge.com`,
 `resolvectl default-route anthropic-dns0 false`, flush caches. `down` reverts
 and deletes the link. The unit is `oneshot` + `RemainAfterExit`, enabled at
 boot, ordered before the daemon.
@@ -347,7 +347,7 @@ failing, so that is fail-closed too.
 
 `Restart=always`, `RestartSec=2`. In the gap the TUN and its policy rules are
 gone, the dummy link and its routing domains remain, `127.0.0.1:5553` is
-closed, so the six domains fail to resolve and existing fake IPs
+closed, so the protected domains fail to resolve and existing fake IPs
 (198.18.0.0/15) have no route. Verified: `kill -9` → new PID within 4 s,
 `NRestarts=1`, traffic back.
 

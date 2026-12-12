@@ -5,7 +5,7 @@
 ## Goal
 
 A private, always-on, fail-closed tunnel between the operator's Mac and a dedicated
-server, carrying ALL traffic to the Anthropic/Claude ecosystem and nothing else.
+server, carrying ALL traffic to the listed Anthropic/Claude and OpenAI/ChatGPT domains and nothing else.
 
 ## Non-negotiable principle (Rule 0, see CLAUDE.md)
 
@@ -32,7 +32,7 @@ In scope
   tested and maintained client; Linux passed the container test.
 
 Out of scope
-- Routing non-Anthropic traffic through the server.
+- Routing unrelated traffic through the server.
 - Any change to other services already running on the server.
 
 ## Threat / failure model

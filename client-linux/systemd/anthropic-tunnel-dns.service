@@ -1,5 +1,5 @@
 [Unit]
-Description=Anthropic tunnel DNS layer (six apexes -> sing-box only, fail-closed)
+Description=Anthropic tunnel DNS layer (protected domains -> sing-box only, fail-closed)
 After=systemd-resolved.service
 Wants=systemd-resolved.service
 Before=anthropic-tunnel.service

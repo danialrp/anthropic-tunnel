@@ -3,13 +3,30 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 DIR=$(defaults read com.ameba.SwiftBar PluginDirectory 2>/dev/null || true)
-[ -n "$DIR" ] || { echo "SwiftBar has no PluginDirectory yet: launch SwiftBar once and choose a folder" >&2; exit 1; }
-# SwiftBar runs plugins with a minimal PATH, so pin the interpreter found now
-PY=$(command -v python3 || true)
-[ -n "$PY" ] || { echo "python3 not found (brew install python, or xcode-select --install)" >&2; exit 1; }
-{ echo "#!$PY"; tail -n +2 "$HERE/anthropic-tunnel.5s.py"; } > "$DIR/anthropic-tunnel.5s.py"
-chmod 755 "$DIR/anthropic-tunnel.5s.py"
+[ -n "$DIR" ] && [ -d "$DIR" ] || { echo "Choose a SwiftBar plugin directory first" >&2; exit 1; }
+PY=$(command -v python3) || { echo "python3 not found" >&2; exit 1; }
+DEST="$DIR/anthropic-tunnel.5s.py"
+TMP=$(mktemp "$DIR/.anthropic-tunnel.XXXXXX")
+trap 'rm -f "$TMP"' EXIT
+printf '#!%s\n' "$PY" > "$TMP"
+tail -n +2 "$HERE/anthropic-tunnel.5s.py" >> "$TMP"
+chmod 755 "$TMP"
+mv -f "$TMP" "$DEST"
 echo "installed $DIR/anthropic-tunnel.5s.py"
-open -a SwiftBar
-sleep 2
-pgrep -x SwiftBar >/dev/null && echo "SwiftBar running" || echo "SwiftBar not running"
+if pgrep -x -u "$(id -u)" SwiftBar >/dev/null; then
+  osascript -e 'tell application "SwiftBar" to quit'
+  for i in {1..20}; do
+    pgrep -x -u "$(id -u)" SwiftBar >/dev/null || break
+    sleep 0.5
+  done
+fi
+for i in {1..3}; do
+  open -a SwiftBar || true
+  sleep 2
+  if pgrep -x -u "$(id -u)" SwiftBar >/dev/null; then
+    echo "SwiftBar running"
+    exit 0
+  fi
+done
+echo "SwiftBar failed to start" >&2
+exit 1

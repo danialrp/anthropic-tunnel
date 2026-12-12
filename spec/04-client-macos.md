@@ -15,18 +15,18 @@
 - **DNS on macOS (found 2026-10-28):** sing-box 1.14 does not set the Mac's
   system DNS (sing-tun's darwin code only flushes the cache), and queries to
   the LAN router never enter the TUN. So the system
-  resolver would still resolve Anthropic names directly. Fix: six per-domain
+  resolver would still resolve Anthropic names directly. Fix: 12 per-domain
   resolver files `/etc/resolver/<apex>` containing `nameserver 172.19.0.2`
-  (the TUN's DNS address, hijacked into sing-box). Effects: only those six
+  (the TUN's DNS address, hijacked into sing-box). Effects: only those 12
   domains are affected, every app using the system resolver (Chrome included)
   gets a fake IP, nothing else on the Mac changes, and if sing-box is not
   running those names simply fail to resolve (fail-closed even in the gap).
   Verified with `dscacheutil` and Python `getaddrinfo`. `dig` bypasses
-  `/etc/resolver`, so it is not a valid test. Revert: delete the six files.
+  `/etc/resolver`, so it is not a valid test. Revert: delete the 12 files.
 - `dns.servers`: `fake` (fakeip 198.18.0.0/15, 2001:2::/48), `dns-tunnel`
   (UDP 1.1.1.1 with `detour: anthropic`, i.e. inside the tunnel), `system`
   (`local`, the Mac's normal resolver).
-- `dns.rules`: (1) A/AAAA from `tun-in` for the six suffixes → `fake`;
+- `dns.rules`: (1) A/AAAA from `tun-in` for the protected suffixes → `fake`;
   (2) HTTPS/SVCB for those suffixes → `reject` (no IP hints to apps);
   (3) anything else for those suffixes, which includes sing-box's own lookup
   of the real IP for the WireGuard endpoint, → `dns-tunnel`. Everything else
@@ -52,7 +52,7 @@
   1. `sniff` (TLS SNI / HTTP host), so a connection to a real IP that an app
      resolved by itself (e.g. Chrome's own DoH) is still recognised by domain
   2. DNS → `hijack-dns`
-  3. six suffixes → `anthropic`
+  3. protected suffixes → `anthropic`
   4. Anthropic's published IP ranges 160.79.104.0/23, 2607:6bc0::/48 →
      `anthropic` (belt and braces for hard-coded IPs)
   5. private destinations → `direct`
@@ -93,7 +93,7 @@ readable SNI. Only the IP-range rule and the leak guard below catch that case.
 | /var/log/anthropic-tunnel/sing-box.log | daemon stdout+stderr | root |
 | /Library/LaunchDaemons/local.anthropic-tunnel.plist | RunAtLoad, KeepAlive, ThrottleInterval 5 | root 644 |
 | /etc/sudoers.d/anthropic-tunnel | `<user> ALL=(root) NOPASSWD:` the three up/down/restart scripts by absolute path | root 440 |
-| /etc/resolver/{six apexes} | `nameserver 172.19.0.2` | root 644 |
+| /etc/resolver/{protected suffixes} | `nameserver 172.19.0.2` | root 644 |
 
 No spaces in any path on purpose (sudoers and launchd quoting). Re-running
 install.sh updates everything and restarts the daemon. `uninstall.sh` removes
@@ -141,7 +141,7 @@ leaves through our own utun.
   2026-10-29). `shared/guard-ips.sh` (used by both clients) resolves a fixed host list plus every
   Anthropic host seen in current connections through sing-box's local API
   (`/dns/query`, which answers through the tunnel), and skips any host whose
-  answer has a CNAME outside the six Anthropic domains, because such
+  answer has a CNAME outside the protected domains, because such
   addresses can be shared with unrelated sites on a CDN (s-cdn.anthropic.com,
   status.claude.com). Those hosts stay covered by domain routing, not by the
   guard. If the API does not answer, the last list is kept.

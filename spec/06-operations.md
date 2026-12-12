@@ -134,7 +134,7 @@ Full removal: `sudo bash client/scripts/uninstall.sh`. If the scripts
 themselves are broken:
 ```
 sudo launchctl bootout system/local.anthropic-tunnel
-sudo rm -f /etc/resolver/anthropic.com /etc/resolver/claude.ai /etc/resolver/claude.com /etc/resolver/claude.app /etc/resolver/claudeusercontent.com /etc/resolver/claudemcpcontent.com
+sudo rm -f /etc/resolver/anthropic.com /etc/resolver/claude.ai /etc/resolver/claude.com /etc/resolver/claude.app /etc/resolver/claudeusercontent.com /etc/resolver/claudemcpcontent.com /etc/resolver/openai.com /etc/resolver/chatgpt.com /etc/resolver/oaistatic.com /etc/resolver/oaiusercontent.com /etc/resolver/oaistatsig.com /etc/resolver/cdn.openaimerge.com
 ```
 
 ## Server removal

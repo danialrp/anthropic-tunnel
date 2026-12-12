@@ -71,7 +71,7 @@ class TunnelIndicator(Gtk.Application):
         self.upload = self.add_item(self.stats_menu, "Session upload: —")
         self.download = self.add_item(self.stats_menu, "Session download: —")
         self.rates = self.add_item(self.stats_menu, "Current rate: —")
-        self.connections = self.add_item(self.stats_menu, "Active Anthropic connections: —")
+        self.connections = self.add_item(self.stats_menu, "Active tunnel connections: —")
         self.menu.append(Gtk.SeparatorMenuItem())
         self.add_item(self.menu, "Open log", "log")
         self.add_item(self.menu, "Copy diagnostics", "diag")
@@ -153,13 +153,13 @@ class TunnelIndicator(Gtk.Application):
         self.indicator.set_icon_full("anthropic-tunnel-" + state, "Anthropic Tunnel")
         self.indicator.set_label(label, "↓999M")
         if not info["loaded"]:
-            status = "Disabled: Anthropic traffic goes DIRECT"
+            status = "Disabled: Anthropic and OpenAI traffic goes DIRECT"
         elif not info["running"] or not info["api"]:
             status = "Daemon stopped, starting, or API unreachable"
         elif info.get("warning"):
             status = info["warning"]
         elif state == "red":
-            status = f"Tunnel DOWN via {info['selector']}: Anthropic traffic BLOCKED"
+            status = f"Tunnel DOWN via {info['selector']}: Anthropic and OpenAI traffic BLOCKED"
         else:
             uptime = core.fmt_uptime(time.time() - info["started"]) if info.get("started") else "—"
             status = f"Connected via {info['selector']} · {info['delay']} ms · up {uptime}"
@@ -180,7 +180,7 @@ class TunnelIndicator(Gtk.Application):
         self.upload.set_label("Session upload: " + core.human(info.get("sess_up", 0)))
         self.download.set_label("Session download: " + core.human(info.get("sess_down", 0)))
         self.rates.set_label(f"Current rate: ↑{core.rate(info['rate_up'])} ↓{core.rate(info['rate_down'])}")
-        self.connections.set_label(f"Active Anthropic connections: {len(info['conns'])}")
+        self.connections.set_label(f"Active tunnel connections: {len(info['conns'])}")
 
     def stop(self):
         self.closing = True

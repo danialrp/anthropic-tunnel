@@ -1,12 +1,13 @@
 #!/bin/bash
 # Read-only status; no root needed.
 . "$(dirname "$0")/common.sh"
+set -- $DOMAINS
 printf 'daemon enabled: '; daemon_enabled && echo yes || echo no
 printf 'process       : '; daemon_active && echo running || echo "not running"
 printf 'dns layer     : '
 if dns_layer_up; then
   n=$(resolvectl status "$DNS_LINK" 2>/dev/null | grep -o '~[a-z.]*' | wc -l | tr -d ' ')
-  echo "up ($n/6 routing domains)"
+  echo "up ($n/$# routing domains)"
 else
   echo down
 fi

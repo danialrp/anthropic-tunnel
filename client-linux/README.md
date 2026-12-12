@@ -112,7 +112,7 @@ It ends with `status.sh`. Healthy output:
 ```
 daemon enabled: yes
 process       : running
-dns layer     : up (6/6 routing domains)
+dns layer     : up (12/12 routing domains)
 tun interface : up
 claude.ai ->  198.18.x.x
 api check     : 401
@@ -173,7 +173,7 @@ Anthropic traffic for seconds.
 | L5 | Down/up by user | `tunnel-down.sh` → both units disabled, `anthropic-dns0` gone, `resolvectl query claude.ai` gives a real IP (grey, intentional); `tunnel-up.sh` → L1 passes |
 | L6 | Non-Anthropic direct | `curl -s https://github.com -o /dev/null -w "%{remote_ip}\n"` is a real IP; journal shows `outbound/direct` for it; `resolvectl dns` lists `172.30.250.9:5553` only under `anthropic-dns0`, never under Global |
 | L7 | Reboot | `sudo reboot`; after login `status.sh` healthy with no manual action; `systemctl is-enabled anthropic-tunnel anthropic-tunnel-dns` both enabled |
-| L8 | NetworkManager (Desktop) | `nmcli device status` shows `anthropic-dns0` and `anthropic-tun0` as `unmanaged`; after toggling Wi-Fi off/on, `resolvectl status anthropic-dns0` still lists the six `~domains` |
+| L8 | NetworkManager (Desktop) | `nmcli device status` shows `anthropic-dns0` and `anthropic-tun0` as `unmanaged`; after toggling Wi-Fi off/on, `resolvectl status anthropic-dns0` still lists the 12 `~domains` |
 | L9 | Per-link upstream DNS | `resolvectl dns` shows the upstream (router/DHCP) on the physical link, not only under Global. If it is only Global, non-Anthropic lookups through sing-box fail (spec/08 explains); report, do not patch sing-box |
 | L10 | Own-DNS app | `dig @8.8.8.8 claude.ai` → `198.18.x.x` (port 53 enters the TUN and sing-box answers). `dig @8.8.8.8 github.com` → real IP |
 | L11 | Leak audit | after an hour of use: `journalctl -u anthropic-tunnel --no-pager \| grep -iE 'anthropic\|claude' \| grep -c 'outbound/direct'` → 0 |

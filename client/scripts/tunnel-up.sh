@@ -1,5 +1,5 @@
 #!/bin/bash
-# Enable the tunnel: load the launchd daemon and point Anthropic DNS at it.
+# Enable the tunnel: load the launchd daemon and point protected DNS at it.
 set -eu
 . "$(dirname "$0")/common.sh"
 need_root
@@ -12,4 +12,4 @@ else
   echo "daemon loaded"
 fi
 guard_start
-echo "tunnel UP: leak guard on, Anthropic DNS -> $TUN_DNS, daemon $LABEL running"
+echo "tunnel UP: leak guard on, protected DNS -> $TUN_DNS, daemon $LABEL running"
