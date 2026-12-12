@@ -171,3 +171,5 @@
 - 2026-12-12 · Removed the SwiftBar AI prefix and switched colours to receive speed. Added tests around zero and 10 KB/s. Reinstallation pending.
 
 - 2026-12-12 · Moved Ping out of Stats to both SwiftBar provider rows. Added an OpenAI delay test, independent failure tests and live sample verification. Installation pending.
+
+- 2026-12-12 · Full macOS upgrade deployed with `update-and-verify.sh` (commit 084c1d2): sing-box 1.14.4 installed, 12/12 resolver files, leak guard self-test passed (root never steered, user steered into the tunnel), SwiftBar plugin matches source, fake IPs for chatgpt.com, api.openai.com and api.anthropic.com, provider pings (Anthropic 793 ms, OpenAI 772 ms), HTTP 401 and bidirectional SwiftBar counters for both providers. The Linux client update is still pending.
