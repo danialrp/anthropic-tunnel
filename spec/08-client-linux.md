@@ -18,7 +18,7 @@ change system routing. The user then installed the client with interactive sudo.
 failed because another VPN TUN had been enabled again and owned routing table
 2022. After the user disabled that TUN, restarting only
 `anthropic-tunnel.service` succeeded. Observed: daemon active/running,
-`NRestarts=0` after restart, all six DNS routing domains, TUN up, `claude.ai`
+`NRestarts=0` after restart, all DNS routing domains, TUN up, `claude.ai`
 resolved to a fake IP, and the API returned HTTP 401 with `vless-out` in the
 daemon log. Full real-host fail-closed and reboot tests remain pending.
 Environment-specific details are in `private/notes.md`.
@@ -187,7 +187,7 @@ bash /usr/local/anthropic-tunnel/bin/status.sh
 The restart script is allowed without a password after installation and leaves
 the DNS protection unit running. Do not flush a shared routing table or remove
 another VPN's routes by hand. Keep only one TUN active for this deployment;
-coexistence has not been validated. A running daemon, six DNS domains, an up
+coexistence has not been validated. A running daemon, 12 DNS domains, an up
 TUN, fake-IP resolution and API HTTP 401 are the expected basic health results.
 
 ## Pieces
@@ -259,7 +259,7 @@ Two resolved facts shaped the design (research + container test, 2026-10-29):
    (`SO_BINDTODEVICE`), **except loopback addresses**, which always go via
    `lo`. So the server cannot be the TUN's 172.19.0.2 on a dummy link (the
    packet would be dropped on the dummy). A loopback server works for the
-   six domains, but resolved then also treats it as usable for every other
+   protected domains, but resolved then also treats it as usable for every other
    name (it reports it with ifindex 1 and, in the container, sent
    non-Anthropic queries to it as well). The clean answer is the dummy
    link's **own** address: the kernel delivers a packet to a local address
