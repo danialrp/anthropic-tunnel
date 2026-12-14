@@ -20,7 +20,20 @@ All text English.
 manually installed 2.0.1 crashed at launch on a current macOS (SIGTRAP in
 makeProcessSource at didFinishLaunching). 2.1.1 ignored the old
 PluginDirectory preference until the folder was chosen again via "Change
-Plugin Folder…". Make SwiftBar a login item.
+Plugin Folder…". Use only one login mechanism.
+
+## Optional macOS crash recovery
+
+`menubar/recovery.sh enable` installs the per-user LaunchAgent
+`~/Library/LaunchAgents/local.anthropic-tunnel.swiftbar.plist`. It runs the
+app executable directly so launchd observes its exit. RunAtLoad starts it
+at login. KeepAlive.Crashed handles crash signals such as SIGSEGV. A 30 s
+throttle limits repeated starts. Normal Quit ends the session. The installer
+refreshes the agent only if its plist exists. The disable command unloads and
+removes it. No root privileges or tunnel service changes are involved.
+
+`bash tests/swiftbar-recovery.sh` runs a temporary copy of the policy with a
+shorter throttle and a sleep process to test SIGSEGV recovery and normal exit.
 
 ## States and colours
 

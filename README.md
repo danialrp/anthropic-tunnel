@@ -291,6 +291,10 @@ open -a SwiftBar                         # first launch: choose a plugin folder
 bash menubar/install.sh
 ```
 
+For optional SwiftBar crash recovery, run `bash menubar/recovery.sh enable`.
+This starts SwiftBar at login. Avoid a second login item. See the
+[manual](MANUAL.md#swiftbar-crash-recovery) for restart and removal.
+
 ### 5. Linux client
 
 Render the Linux config on the machine that holds `private/secrets/`:

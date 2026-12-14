@@ -175,7 +175,8 @@ appears in the log where `sing-box started` would normally be.
 
 ### The icon is not in the menu bar
 
-On macOS, run `open -a SwiftBar` and check the plugin folder in its settings.
+With [crash recovery](#swiftbar-crash-recovery), run `bash menubar/recovery.sh enable`.
+Otherwise, run `open -a SwiftBar` on macOS. Check the plugin folder in settings.
 Crowded menu bars may hide items; run the plugin by hand to inspect errors.
 
 On Linux, run `~/.local/bin/anthropic-tunnel-indicator`. Check dependencies
@@ -473,6 +474,19 @@ Run `bash client/scripts/update-and-verify.sh` from the repository as the
 logged-in user. It renders and reinstalls the client, restarts SwiftBar and
 checks fake DNS, unauthenticated API responses and both provider byte counters.
 Expect a brief tunnel interruption. See spec/06 for the manual revert.
+
+### SwiftBar crash recovery
+
+Run `bash menubar/recovery.sh enable` from the repo to restart SwiftBar under
+your macOS account and launch it at login. Use the copy in /Applications.
+Leave SwiftBar's own launch-at-login option off to avoid duplicate launches.
+After a crash, launchd restarts SwiftBar, spacing starts at least 30 seconds
+apart. Quit stays in effect until the next login or explicit restart.
+After Quit, use the same enable command to resume supervision. Opening
+SwiftBar directly starts an unsupervised copy. Plugin updates preserve recovery.
+
+To remove recovery and reopen normally, run
+`bash menubar/recovery.sh disable && open -a SwiftBar`. This leaves the tunnel running.
 
 ### Verify a SwiftBar-only update
 

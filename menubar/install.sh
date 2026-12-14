@@ -13,6 +13,9 @@ tail -n +2 "$HERE/anthropic-tunnel.5s.py" >> "$TMP"
 chmod 755 "$TMP"
 mv -f "$TMP" "$DEST"
 echo "installed $DIR/anthropic-tunnel.5s.py"
+if [ -f "$HOME/Library/LaunchAgents/local.anthropic-tunnel.swiftbar.plist" ]; then
+  exec bash "$HERE/recovery.sh" enable
+fi
 if pgrep -x -u "$(id -u)" SwiftBar >/dev/null; then
   osascript -e 'tell application "SwiftBar" to quit'
   for i in {1..20}; do

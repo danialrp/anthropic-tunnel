@@ -283,3 +283,9 @@ Remove the AI prefix and use actual download speed for both bars and title. Idle
 ## 2026-12-12 · Separate provider delays
 
 Show each delay next to its rates so the Anthropic measurement cannot be mistaken for OpenAI latency. Run both checks concurrently through the selected tunnel. Keep transport decisions unchanged.
+
+## 2026-12-14 · Supervise SwiftBar with an opt-in user LaunchAgent
+
+KeepAlive.Crashed preserves intentional Quit and recovers from the observed
+SIGSEGV. An unconditional polling loop would undo Quit. The tunnel daemon
+already runs independently and needs no restart.

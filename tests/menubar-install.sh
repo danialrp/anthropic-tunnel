@@ -4,6 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 export TMPDIR_TEST=$(mktemp -d)
 trap 'rm -rf "$TMPDIR_TEST"' EXIT
+export HOME="$TMPDIR_TEST"
 mkdir "$TMPDIR_TEST/Test Plugins"
 defaults() { echo "$TMPDIR_TEST/Test Plugins"; }
 pgrep() { test -f "$TMPDIR_TEST/running"; }
