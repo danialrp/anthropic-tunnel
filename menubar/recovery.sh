@@ -15,7 +15,12 @@ case "${1:-}" in
     exit 0 ;;
   enable)
     test -x /Applications/SwiftBar.app/Contents/MacOS/SwiftBar
-    plutil -lint "$here/$label.plist" ;;
+    plutil -lint "$here/$label.plist"
+    login=$(osascript -e 'tell application "System Events" to count (every login item whose path is "/Applications/SwiftBar.app")')
+    if [[ "$login" != 0 ]]; then
+      echo "Remove SwiftBar from Open at Login before enabling recovery." >&2
+      exit 1
+    fi ;;
   *) echo "Usage: bash menubar/recovery.sh enable|disable" >&2; exit 2 ;;
 esac
 
@@ -34,7 +39,7 @@ if launchctl bootstrap "$domain" "$agent"; then
   for i in {1..10}; do
     sleep 1
     pid=$(launchctl print "$domain/$label" | awk '$1=="pid" {print $3; exit}')
-    if [[ -n "$pid" ]] && pgrep -x -u "$(id -u)" SwiftBar | grep -qx "$pid"; then
+    if [[ -n "$pid" ]] && [[ "$(pgrep -x -u "$(id -u)" SwiftBar)" == "$pid" ]]; then
       echo "SwiftBar running under launchd (PID $pid)"
       exit 0
     fi

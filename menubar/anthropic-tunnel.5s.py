@@ -617,10 +617,18 @@ def stream_lock():
     import fcntl
     os.makedirs(STATE_DIR, exist_ok=True)
     _LOCK = open(os.path.join(STATE_DIR, "stream.lock"), "w")
-    try:
-        fcntl.flock(_LOCK, fcntl.LOCK_EX | fcntl.LOCK_NB); return True
-    except OSError:
-        return False
+    # A crashed SwiftBar can leave the previous writer alive until its next flush.
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            fcntl.flock(_LOCK, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.25)
+        except OSError:
+            return False
 
 def stream():
     """SwiftBar streamable mode: one frame per tick, each preceded by ~~~."""

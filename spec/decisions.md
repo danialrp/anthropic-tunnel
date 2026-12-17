@@ -289,3 +289,10 @@ Show each delay next to its rates so the Anthropic measurement cannot be mistake
 KeepAlive.Crashed preserves intentional Quit and recovers from the observed
 SIGSEGV. An unconditional polling loop would undo Quit. The tunnel daemon
 already runs independently and needs no restart.
+
+## 2026-12-17 · One SwiftBar startup path
+
+Use the user agent as the sole login launcher. A second login registration
+can race a direct executable launch. Refuse conflicting setup, skip an
+existing instance and verify the supervised PID. Allow a new plugin stream
+to wait for a previous writer to release its lock after a crash.

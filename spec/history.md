@@ -177,3 +177,7 @@
 - 2026-12-14 · Added and enabled per-user SwiftBar recovery after a SIGSEGV.
   Verified crash and clean exit with a temporary launchd job, then restarted
   SwiftBar and checked live provider delays and traffic counters.
+
+- 2026-12-17 · Added SwiftBar login conflict detection, a one-instance
+  startup check and bounded stream lock retries. Tested repeated launches,
+  crash recovery and normal exit. A full login cycle remains pending.

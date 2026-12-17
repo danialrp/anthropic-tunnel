@@ -140,3 +140,8 @@ sudo rm -f /etc/resolver/anthropic.com /etc/resolver/claude.ai /etc/resolver/cla
 ## Server removal
 
 See 03 — one `docker compose down -v` and folder delete.
+
+## SwiftBar supervision rollback
+
+Run `bash menubar/recovery.sh disable && open -a SwiftBar` from the clone
+to return to ordinary app launch. Restore Open at Login in macOS if desired.

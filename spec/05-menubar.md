@@ -25,15 +25,22 @@ Plugin Folder…". Use only one login mechanism.
 ## Optional macOS crash recovery
 
 `menubar/recovery.sh enable` installs the per-user LaunchAgent
-`~/Library/LaunchAgents/local.anthropic-tunnel.swiftbar.plist`. It runs the
-app executable directly so launchd observes its exit. RunAtLoad starts it
+`~/Library/LaunchAgents/local.anthropic-tunnel.swiftbar.plist`. Enable checks for a competing SwiftBar login item.
+The agent checks for an existing SwiftBar process owned by this user and
+exits cleanly if found. Otherwise the shell uses exec so launchd observes
+the app's exit directly. RunAtLoad starts it
 at login. KeepAlive.Crashed handles crash signals such as SIGSEGV. A 30 s
 throttle limits repeated starts. Normal Quit ends the session. The installer
 refreshes the agent only if its plist exists. The disable command unloads and
 removes it. No root privileges or tunnel service changes are involved.
 
 `bash tests/swiftbar-recovery.sh` runs a temporary copy of the policy with a
-shorter throttle and a sleep process to test SIGSEGV recovery and normal exit.
+shorter throttle and a sleep process to test the duplicate guard, SIGSEGV recovery and normal exit.
+
+After a crash the old plugin may still hold stream.lock until its next
+write. The new stream retries every 250 ms for up to 10 seconds before
+falling back to one frame. An existing unmanaged SwiftBar skipped by the
+agent remains unsupervised until recovery is enabled again.
 
 ## States and colours
 

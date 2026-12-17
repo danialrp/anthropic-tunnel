@@ -479,7 +479,10 @@ Expect a brief tunnel interruption. See spec/06 for the manual revert.
 
 Run `bash menubar/recovery.sh enable` from the repo to restart SwiftBar under
 your macOS account and launch it at login. Use the copy in /Applications.
-Leave SwiftBar's own launch-at-login option off to avoid duplicate launches.
+Remove SwiftBar from Open at Login first. The installer checks this through
+System Events before quitting the app. Keep the app's launch-at-login option off.
+If an ordinary launch wins a race, the agent skips startup to avoid a duplicate.
+Run the enable command again to put that copy under supervision.
 After a crash, launchd restarts SwiftBar, spacing starts at least 30 seconds
 apart. Quit stays in effect until the next login or explicit restart.
 After Quit, use the same enable command to resume supervision. Opening

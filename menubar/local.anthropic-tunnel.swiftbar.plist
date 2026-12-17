@@ -6,6 +6,10 @@
     <string>local.anthropic-tunnel.swiftbar</string>
     <key>ProgramArguments</key>
     <array>
+        <string>/bin/sh</string>
+        <string>-c</string>
+        <string>if /usr/bin/pgrep -x -u "$(/usr/bin/id -u)" SwiftBar >/dev/null; then exit 0; fi; exec "$1"</string>
+        <string>swiftbar-guard</string>
         <string>/Applications/SwiftBar.app/Contents/MacOS/SwiftBar</string>
     </array>
     <key>RunAtLoad</key>

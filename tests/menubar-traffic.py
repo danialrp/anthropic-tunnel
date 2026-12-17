@@ -74,3 +74,19 @@ assert "Ping: 87 ms" in frame and "Ping: 30 ms" not in frame
 plugin.daemon_loaded = lambda: False
 assert plugin.frame().count("Ping: —") == 2
 print("PASS: receive colours, independent provider pings, bidirectional menu rates, provider split, direct exclusion and session totals")
+
+# A previous stream may keep its lock briefly after the app crashes.
+import fcntl
+import tempfile
+import threading
+
+with tempfile.TemporaryDirectory() as directory:
+    plugin.STATE_DIR = directory
+    with open(Path(directory) / "stream.lock", "w") as previous:
+        fcntl.flock(previous, fcntl.LOCK_EX)
+        release = threading.Timer(0.4, previous.close)
+        release.start()
+        assert plugin.stream_lock()
+        release.join()
+        plugin._LOCK.close()
+print("PASS: stream acquired the previous writer's lock after release")
